@@ -8,7 +8,7 @@ Sprint 3 implements monthly order cycles and the requisition workflow from draft
 
 ## Prerequisites
 
-- .NET SDK 11.0.100 or a stable patch in its feature band. See [global.json](global.json).
+- .NET SDK 9.0.321 or a stable patch in its feature band. See [global.json](global.json).
 - Node.js 24 LTS, at least 24.15.0 and below 25, with npm 11. The verified Node version is in [.node-version](.node-version). Use the workspace Angular CLI through npm scripts.
 - Access to the approved development SQL Server for API readiness. Use a separate authorized test database for SQL integration tests. Builds, liveness and the other tests can run without SQL Server.
 - VS Code and Git. Accept the workspace extension recommendations for C# Dev Kit, Angular Language Service, ESLint and Prettier.
@@ -22,10 +22,10 @@ npm --version
 git --version
 ```
 
-This checkout was verified with .NET SDK 11.0.100, Node 24.22.3, npm 11.19.1, and VS Code 1.148.0 installed. If you are using the workspace-local SDK and Node installed during Phase 0, prepend them to your PowerShell session from the project root.
+Use `dotnet --version` to confirm the .NET 9 SDK from `global.json`. If using workspace-local Node, prepend it to the PowerShell path from the project root.
 
 ```powershell
-$env:Path = "$(Resolve-Path .local/dotnet);$(Resolve-Path .local/node-v24.22.3-win-x64);$env:Path"
+$env:Path = "$(Resolve-Path .local/node-v24.22.3-win-x64);$env:Path"
 ```
 
 ## Start the API and frontend
@@ -64,6 +64,8 @@ npm start
 
 To debug in VS Code, open the project root, run the restores above, and select **Office Supply (API + Angular)** in **Run and Debug**. The compound builds the API and starts Angular, then opens Edge for frontend debugging.
 
+In Visual Studio Community 2022 17.14, open `OfficeSupplyManagement.slnx`, set `OfficeSupply.Api` as the startup project, choose the `https` profile, then press **F5**. Start Angular separately with `npm start` as shown above.
+
 ### Generate the Angular API client
 
 Start the Development API with the `https` profile and trust its development certificate as shown above. Run these commands from the repository root.
@@ -80,7 +82,7 @@ When adopting a generated service, register `provideDefaultClient({ basePath: ''
 
 ## Publish QLVPP to IIS
 
-Install the .NET 11 Hosting Bundle on the IIS server. Build the API and copy the production Angular assets under the same site's web root. Run these commands from the repository root with Node 24 on the path.
+This build targets .NET 9 for compatibility with Visual Studio 2022. Microsoft ended .NET 9 support on November 10, 2026. For an IIS environment approved to run this build, the matching hosting bundle is .NET 9. [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) Build the API and copy the production Angular assets under the same site's web root. Run these commands from the repository root with Node 24 on the path.
 
 ```powershell
 dotnet publish src/backend/OfficeSupply.Api/OfficeSupply.Api.csproj -c Release -o .local/publish/iis-api
@@ -103,8 +105,8 @@ From the project root:
 dotnet restore OfficeSupplyManagement.slnx --locked-mode
 dotnet build OfficeSupplyManagement.slnx --no-restore -warnaserror
 dotnet format OfficeSupplyManagement.slnx --no-restore --verify-no-changes
-dotnet test --solution OfficeSupplyManagement.slnx --no-build
-dotnet package list --project OfficeSupplyManagement.slnx --no-restore --vulnerable --include-transitive
+dotnet test OfficeSupplyManagement.slnx --no-build
+dotnet list OfficeSupplyManagement.slnx package --vulnerable --include-transitive
 ```
 
 The xUnit suite uses Microsoft Testing Platform. To include the Identity store, seed and SQL readiness integration tests, use the dedicated `VPP_VIBE_TEST_DB` with the reviewed migrations already applied. The Identity store test writes temporary records inside a rolled-back transaction. The following PowerShell commands reuse credentials from the development JSON and switch only the database name for the test process.
@@ -115,7 +117,7 @@ $sql = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($config.Conne
 $sql['Initial Catalog'] = 'VPP_VIBE_TEST_DB'
 $env:QLVPP_SQL_TEST_CONNECTION_STRING = $sql.ConnectionString
 try {
-    dotnet test --solution OfficeSupplyManagement.slnx
+    dotnet test OfficeSupplyManagement.slnx
 } finally {
     Remove-Item Env:QLVPP_SQL_TEST_CONNECTION_STRING
 }

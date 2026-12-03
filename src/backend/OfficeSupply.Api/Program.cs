@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.OpenApi;
+using Microsoft.OpenApi.Models;
 using OfficeSupply.Api.Security;
 using OfficeSupply.Application;
 using OfficeSupply.Application.Features.Administration;
@@ -171,7 +171,7 @@ builder.Services.AddOpenApi(options => options
     {
         if (operation.Responses?.TryGetValue("200", out var response) == true &&
             response.Content?.TryGetValue("text/csv", out var csv) == true && csv is OpenApiMediaType media)
-            media.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };
+            media.Schema = new OpenApiSchema { Type = "string", Format = "binary" };
         return Task.CompletedTask;
     }));
 builder.Services.AddProblemDetails(options =>

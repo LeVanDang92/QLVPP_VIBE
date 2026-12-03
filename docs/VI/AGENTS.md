@@ -1,5 +1,5 @@
 # AGENTS.md — QLVPP
-Đọc file này trước mỗi task coding. Website VPP nội bộ, .NET 11 / Angular 22 / SQL Server, sáu project backend, monolith module theo layer. Identifier tiếng Anh; UI tiếng Việt.
+Đọc file này trước mỗi task coding. Website VPP nội bộ, .NET 9 / Angular 22 / SQL Server, sáu project backend, monolith module theo layer. Identifier tiếng Anh; UI tiếng Việt.
 
 ## Điều hướng context
 | Task | Đọc |
@@ -25,7 +25,7 @@ npm --version
 git --version
 dotnet restore OfficeSupplyManagement.slnx --locked-mode
 dotnet build OfficeSupplyManagement.slnx --no-restore -warnaserror
-dotnet test --solution OfficeSupplyManagement.slnx --no-build
+dotnet test OfficeSupplyManagement.slnx --no-build
 cd src/frontend/office-supply-web
 npm ci
 npm run build

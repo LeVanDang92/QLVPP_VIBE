@@ -8,7 +8,7 @@ Sprint 3 triển khai kỳ đặt hàng tháng và luồng yêu cầu từ bản
 
 ## Công cụ phát triển
 
-- .NET SDK 11.0.100 hoặc bản vá ổn định cùng feature band theo [global.json](../../global.json).
+- .NET SDK 9.0.321 hoặc bản vá ổn định cùng feature band theo [global.json](../../global.json).
 - Node.js 24 LTS từ 24.15.0 đến dưới 25, với npm 11. Dùng Angular CLI của workspace qua npm scripts.
 - VS Code, Git và quyền truy cập SQL Server phát triển đã được phê duyệt. Dùng cơ sở dữ liệu kiểm thử riêng cho kiểm thử tích hợp.
 
@@ -43,6 +43,10 @@ npm start
 - `/openapi/v1.json` cung cấp tài liệu OpenAPI trong Development.
 - `GET /api/v1/auth/csrf` cấp cookie antiforgery. Yêu cầu ghi qua API controller phải gửi `X-XSRF-TOKEN`.
 
+Trong VS Code, mở thư mục gốc dự án, vào **Run and Debug**, chọn **Office Supply (API + Angular)** rồi nhấn **F5**.
+
+Trong Visual Studio Community 2022 17.14, mở `OfficeSupplyManagement.slnx`, đặt `OfficeSupply.Api` làm startup project, chọn profile `https` rồi nhấn **F5**. Chạy Angular riêng bằng `npm start` theo hướng dẫn trên.
+
 ### Sinh Angular API client
 
 Khởi động API Development với profile `https` và thiết lập tin cậy chứng chỉ phát triển theo hướng dẫn trên. Chạy các lệnh sau từ thư mục gốc dự án.
@@ -59,7 +63,7 @@ Khi tích hợp service được sinh, đăng ký `provideDefaultClient({ basePa
 
 ## Publish QLVPP lên IIS
 
-Cài .NET 11 Hosting Bundle trên máy IIS. Build API và sao chép bản Angular production vào thư mục web của cùng site. Chạy các lệnh từ thư mục gốc dự án với Node 24.
+Bản build này target .NET 9 để tương thích với Visual Studio 2022. Microsoft đã kết thúc hỗ trợ .NET 9 vào ngày 10/11/2026. Với môi trường IIS đã được phê duyệt chạy bản build này, dùng .NET 9 Hosting Bundle. [Vòng đời .NET](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) Build API và sao chép bản Angular production vào thư mục web của cùng site. Chạy các lệnh từ thư mục gốc dự án với Node 24.
 
 ```powershell
 dotnet publish src/backend/OfficeSupply.Api/OfficeSupply.Api.csproj -c Release -o .local/publish/iis-api
@@ -82,8 +86,8 @@ Chạy từ thư mục gốc dự án.
 dotnet restore OfficeSupplyManagement.slnx --locked-mode
 dotnet build OfficeSupplyManagement.slnx --no-restore -warnaserror
 dotnet format OfficeSupplyManagement.slnx --no-restore --verify-no-changes
-dotnet test --solution OfficeSupplyManagement.slnx --no-build
-dotnet package list --project OfficeSupplyManagement.slnx --no-restore --vulnerable --include-transitive
+dotnet test OfficeSupplyManagement.slnx --no-build
+dotnet list OfficeSupplyManagement.slnx package --vulnerable --include-transitive
 ```
 
 Dùng `VPP_VIBE_TEST_DB` đã áp dụng migration để chạy kiểm thử lưu trữ Identity, seed quyền và SQL readiness. Bài test Identity ghi dữ liệu tạm trong transaction rồi rollback. Đoạn PowerShell sau đọc thông tin đăng nhập từ file JSON Development và chỉ đổi tên database cho lần chạy test.
@@ -94,7 +98,7 @@ $sql = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($config.Conne
 $sql['Initial Catalog'] = 'VPP_VIBE_TEST_DB'
 $env:QLVPP_SQL_TEST_CONNECTION_STRING = $sql.ConnectionString
 try {
-    dotnet test --solution OfficeSupplyManagement.slnx
+    dotnet test OfficeSupplyManagement.slnx
 } finally {
     Remove-Item Env:QLVPP_SQL_TEST_CONNECTION_STRING
 }

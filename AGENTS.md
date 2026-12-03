@@ -1,5 +1,5 @@
 # AGENTS.md — QLVPP
-Read this file before every coding task. This is an internal office supply application, .NET 11 / Angular 22 / SQL Server, six backend projects, layered modular monolith. English identifiers; Vietnamese UI.
+Read this file before every coding task. This is an internal office supply application, .NET 9 / Angular 22 / SQL Server, six backend projects, layered modular monolith. English identifiers; Vietnamese UI.
 
 ## Context routing
 | Task | Read |
@@ -25,7 +25,7 @@ npm --version
 git --version
 dotnet restore OfficeSupplyManagement.slnx --locked-mode
 dotnet build OfficeSupplyManagement.slnx --no-restore -warnaserror
-dotnet test --solution OfficeSupplyManagement.slnx --no-build
+dotnet test OfficeSupplyManagement.slnx --no-build
 cd src/frontend/office-supply-web
 npm ci
 npm run build

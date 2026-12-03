@@ -6,7 +6,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "Build backend",
-      "program": "${workspaceFolder}/src/backend/OfficeSupply.Api/bin/Debug/net11.0/OfficeSupply.Api.dll",
+      "program": "${workspaceFolder}/src/backend/OfficeSupply.Api/bin/Debug/net9.0/OfficeSupply.Api.dll",
       "cwd": "${workspaceFolder}/src/backend/OfficeSupply.Api",
       "launchSettingsProfile": "https"
     },

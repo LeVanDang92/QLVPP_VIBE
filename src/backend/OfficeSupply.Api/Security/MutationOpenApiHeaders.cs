@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
+using Microsoft.OpenApi.Models;
 
 namespace OfficeSupply.Api.Security;
 
@@ -43,7 +43,7 @@ internal static class MutationOpenApiHeaders
             In = ParameterLocation.Header,
             Required = true,
             Description = description,
-            Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = format }
+            Schema = new OpenApiSchema { Type = "string", Format = format }
         });
     }
 }

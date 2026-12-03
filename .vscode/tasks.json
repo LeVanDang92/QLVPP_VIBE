@@ -13,7 +13,7 @@
       "label": "Test backend",
       "type": "process",
       "command": "dotnet",
-      "args": ["test", "--solution", "OfficeSupplyManagement.slnx"],
+      "args": ["test", "OfficeSupplyManagement.slnx"],
       "group": "test",
       "problemMatcher": "$msCompile"
     },
