@@ -1,0 +1,178 @@
+<section aria-labelledby="assignment-title">
+  <a mat-button [routerLink]="['/administration/users', id]" i18n>Về hồ sơ người dùng</a>
+  <h2 id="assignment-title" i18n>Phân công kho</h2>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải phân công kho…</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    @if (!detail() && !loading()) {
+      <button mat-button type="button" (click)="load()" i18n>Tải lại phân công</button>
+    }
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (detail(); as user) {
+    <p>{{ user.name }}</p>
+    <section aria-labelledby="selected-warehouses">
+      <h3 id="selected-warehouses" i18n>Kho được phân công</h3>
+      <ul>
+        @for (warehouse of selected(); track warehouse.warehouseId) {
+          <li>
+            <ng-container *ngTemplateOutlet="warehouseLabel; context: { $implicit: warehouse }" />
+            <button
+              mat-button
+              type="button"
+              [disabled]="busy() || stale()"
+              (click)="remove(warehouse.warehouseId)"
+              i18n
+            >
+              Bỏ phân công
+            </button>
+          </li>
+        } @empty {
+          <li i18n>Chưa được phân công kho.</li>
+        }
+      </ul>
+    </section>
+    @if (user.isActive) {
+      <section aria-labelledby="available-warehouses">
+        <h3 id="available-warehouses" i18n>Kho có thể phân công</h3>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Tìm kiếm kho</mat-label>
+          <input matInput maxlength="100" [formControl]="search" />
+        </mat-form-field>
+        @if (optionsLoading()) {
+          <p role="status" i18n>Đang tải danh sách kho…</p>
+        } @else if (optionsError()) {
+          <p role="alert">{{ optionsError() }}</p>
+          <button mat-button type="button" (click)="refreshOptions()" i18n>
+            Tải lại danh sách kho
+          </button>
+        } @else if (options(); as page) {
+          <ul>
+            @for (warehouse of page.items; track warehouse.warehouseId) {
+              <li>
+                <ng-container
+                  *ngTemplateOutlet="warehouseLabel; context: { $implicit: warehouse }"
+                />
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="busy() || stale() || has(warehouse.warehouseId)"
+                  (click)="add(warehouse)"
+                  i18n
+                >
+                  Thêm kho
+                </button>
+              </li>
+            } @empty {
+              <li i18n>Không tìm thấy kho đang hoạt động.</li>
+            }
+          </ul>
+          <div class="actions">
+            <button
+              mat-button
+              type="button"
+              [disabled]="page.page <= 1"
+              (click)="refreshOptions(-1)"
+              i18n
+            >
+              Trang trước
+            </button>
+            <span i18n>Trang {{ page.page }}</span>
+            <button
+              mat-button
+              type="button"
+              [disabled]="page.page * page.pageSize >= page.totalCount"
+              (click)="refreshOptions(1)"
+              i18n
+            >
+              Trang sau
+            </button>
+          </div>
+        }
+      </section>
+    } @else {
+      <p i18n>Tài khoản đã ngừng hoạt động. Có thể giữ hoặc gỡ các phân công hiện tại.</p>
+    }
+    @if (stale()) {
+      <button mat-button type="button" [disabled]="loading()" (click)="load(true)" i18n>
+        Tải phiên bản mới
+      </button>
+      @if (latest(); as current) {
+        <h3 i18n>Phân công hiện tại trên máy chủ</h3>
+        <ul>
+          @for (warehouse of current.warehouseAssignments; track warehouse.warehouseId) {
+            <li>
+              <ng-container *ngTemplateOutlet="warehouseLabel; context: { $implicit: warehouse }" />
+            </li>
+          } @empty {
+            <li i18n>Chưa được phân công kho.</li>
+          }
+        </ul>
+        <button mat-button type="button" (click)="useLatest()" i18n>Dùng phân công hiện tại</button>
+      }
+    }
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="busy() || loading() || confirming() || stale() || !changed()"
+        (click)="confirm()"
+        i18n
+      >
+        Lưu phân công
+      </button>
+      <button
+        mat-button
+        type="button"
+        [disabled]="busy() || stale() || !changed()"
+        (click)="cancel()"
+        i18n
+      >
+        Hủy thay đổi
+      </button>
+    </div>
+  }
+</section>
+
+<ng-template #warehouseLabel let-warehouse>
+  <span>{{ warehouse.warehouseCode }} · {{ warehouse.warehouseName }}</span>
+  @if (warehouse.departmentId) {
+    <span i18n> · Kho phòng ban</span>
+    @if (warehouse.departmentName) {
+      <span> · {{ warehouse.departmentName }}</span>
+    }
+  } @else {
+    <span i18n> · Kho trung tâm</span>
+  }
+  @if (warehouse.isActive) {
+    <span i18n> · Hoạt động</span>
+  } @else {
+    <span i18n> · Ngừng hoạt động</span>
+  }
+</ng-template>
+
+<ng-template #confirmation>
+  <h2 mat-dialog-title id="warehouse-assignment-confirmation" i18n>Thay đổi phân công</h2>
+  <mat-dialog-content>
+    <p i18n>
+      Thay đổi phân công kho có thể ảnh hưởng đến phạm vi truy cập và làm phiên đăng nhập hiện tại
+      của người dùng hết hiệu lực.
+    </p>
+    <ul>
+      @for (warehouse of added(); track warehouse.warehouseId) {
+        <li i18n>Thêm {{ warehouse.warehouseCode }} · {{ warehouse.warehouseName }}</li>
+      }
+      @for (warehouse of removed(); track warehouse.warehouseId) {
+        <li i18n>Gỡ {{ warehouse.warehouseCode }} · {{ warehouse.warehouseName }}</li>
+      }
+    </ul>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false" i18n>Hủy</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true" i18n>Xác nhận</button>
+  </mat-dialog-actions>
+</ng-template>

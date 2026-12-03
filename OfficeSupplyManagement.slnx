@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/backend/OfficeSupply.Domain/OfficeSupply.Domain.csproj" />
+    <Project Path="src/backend/OfficeSupply.Contracts/OfficeSupply.Contracts.csproj" />
+    <Project Path="src/backend/OfficeSupply.Application/OfficeSupply.Application.csproj" />
+    <Project Path="src/backend/OfficeSupply.Persistence/OfficeSupply.Persistence.csproj" />
+    <Project Path="src/backend/OfficeSupply.Infrastructure/OfficeSupply.Infrastructure.csproj" />
+    <Project Path="src/backend/OfficeSupply.Api/OfficeSupply.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OfficeSupply.Domain.Tests/OfficeSupply.Domain.Tests.csproj" />
+    <Project Path="tests/OfficeSupply.Application.Tests/OfficeSupply.Application.Tests.csproj" />
+    <Project Path="tests/OfficeSupply.Api.IntegrationTests/OfficeSupply.Api.IntegrationTests.csproj" />
+    <Project Path="tests/OfficeSupply.Architecture.Tests/OfficeSupply.Architecture.Tests.csproj" />
+  </Folder>
+</Solution>

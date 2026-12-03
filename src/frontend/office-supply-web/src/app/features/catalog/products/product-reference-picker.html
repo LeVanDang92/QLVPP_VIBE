@@ -1,0 +1,48 @@
+<div class="fields">
+  <mat-form-field appearance="outline">
+    <mat-label>{{ searchLabel() }}</mat-label>
+    <input matInput [formControl]="search" maxlength="100" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ label() }}</mat-label>
+    <mat-select
+      [value]="selected()?.id ?? null"
+      [required]="!allowAll()"
+      [disabled]="disabled() || (loading() && !selected())"
+      (selectionChange)="choose($event.value)"
+    >
+      @if (allowAll()) {
+        <mat-option [value]="null" i18n>Tất cả</mat-option>
+      }
+      @for (item of choices(); track item.id) {
+        <mat-option [value]="item.id">
+          @if (item.code) {
+            {{ item.code }} ·
+          }
+          {{ item.name }}
+          @if (!item.isActive) {
+            <span i18n>(Ngừng hoạt động)</span>
+          }
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+@if (loading()) {
+  <p role="status" i18n>Đang tìm lựa chọn…</p>
+} @else if (failed()) {
+  <p role="alert" i18n>Không tải được lựa chọn.</p>
+  <button mat-button type="button" (click)="retry()" i18n>Thử lại</button>
+} @else if (lastPage() > 1 || page() > 1) {
+  <div class="pages">
+    <button mat-button type="button" [disabled]="page() <= 1" (click)="move(-1)" i18n>
+      Lựa chọn trước
+    </button>
+    <span i18n>Trang {{ page() }} / {{ lastPage() }}</span>
+    <button mat-button type="button" [disabled]="page() >= lastPage()" (click)="move(1)" i18n>
+      Lựa chọn sau
+    </button>
+  </div>
+} @else if (!choices().length) {
+  <p role="status" i18n>Không có lựa chọn phù hợp.</p>
+}

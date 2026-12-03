@@ -1,0 +1,184 @@
+<section aria-labelledby="product-title">
+  <a mat-button routerLink="/catalog/products" i18n>Về danh sách</a>
+  <h2 id="product-title">{{ title }}</h2>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải vật phẩm…</p>
+  }
+  @if (error()) {
+    <p role="alert" class="auth-error">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+
+  @if (!loading() && (isNew || entry())) {
+    @if (editing) {
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mã vật phẩm</mat-label>
+          <input matInput formControlName="code" required maxlength="50" />
+          @if (form.controls.code.hasError('required')) {
+            <mat-error i18n>Nhập mã vật phẩm.</mat-error>
+          }
+          @if (form.controls.code.hasError('maxlength')) {
+            <mat-error i18n>Mã tối đa 50 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Tên vật phẩm</mat-label>
+          <input matInput formControlName="name" required maxlength="200" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error i18n>Nhập tên vật phẩm.</mat-error>
+          }
+          @if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n>Tên tối đa 200 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <app-product-reference-picker
+          source="category"
+          [selected]="form.controls.category.value"
+          [disabled]="busy()"
+          (selection)="form.controls.category.setValue($event)"
+        />
+        <app-product-reference-picker
+          source="unit"
+          [selected]="form.controls.unit.value"
+          [disabled]="busy()"
+          (selection)="form.controls.unit.setValue($event)"
+        />
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mô tả</mat-label>
+          <textarea matInput formControlName="description" maxlength="1000" rows="3"></textarea>
+          @if (form.controls.description.hasError('maxlength')) {
+            <mat-error i18n>Mô tả tối đa 1.000 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mức tồn kho tối thiểu</mat-label>
+          <input
+            matInput
+            inputmode="decimal"
+            formControlName="minimumStockLevel"
+            maxlength="64"
+            required
+          />
+          @if (form.controls.minimumStockLevel.hasError('quantity')) {
+            <mat-error i18n
+              >Nhập số không âm với tối đa 15 chữ số phần nguyên và 3 chữ số thập phân.</mat-error
+            >
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy() || stale() || !canManage()" i18n>
+          Lưu vật phẩm
+        </button>
+      </form>
+    }
+
+    @if (entry(); as item) {
+      @if (!editing) {
+        <dl>
+          <dt i18n>Mã vật phẩm</dt>
+          <dd>{{ item.code }}</dd>
+          <dt i18n>Tên vật phẩm</dt>
+          <dd>{{ item.name }}</dd>
+          <dt i18n>Danh mục</dt>
+          <dd>
+            {{ item.categoryName }}
+            @if (!item.categoryIsActive) {
+              <span i18n>(Ngừng hoạt động)</span>
+            }
+          </dd>
+          <dt i18n>Đơn vị tính</dt>
+          <dd>
+            {{ item.unitOfMeasureName }}
+            @if (!item.unitOfMeasureIsActive) {
+              <span i18n>(Ngừng hoạt động)</span>
+            }
+          </dd>
+          <dt i18n>Mô tả</dt>
+          <dd>{{ item.description ?? '—' }}</dd>
+          <dt i18n>Mức tồn kho tối thiểu</dt>
+          <dd>{{ displayQuantity(item.minimumStockLevel) }}</dd>
+        </dl>
+      }
+      <p>
+        @if (item.isActive) {
+          <span i18n>Hoạt động</span>
+        } @else {
+          <span i18n>Ngừng hoạt động</span>
+        }
+      </p>
+      @if (canManage()) {
+        <div class="actions">
+          @if (!editing) {
+            <a mat-button [routerLink]="['/catalog/products', item.id, 'edit']" i18n
+              >Chỉnh sửa vật phẩm</a
+            >
+          }
+          @if (item.isActive) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="busy() || stale()"
+              (click)="confirmDeactivate()"
+              i18n
+            >
+              Ngừng hoạt động
+            </button>
+          }
+        </div>
+      }
+    }
+  } @else if (!loading() && error()) {
+    <button mat-button type="button" (click)="load()" i18n>Thử lại</button>
+  }
+
+  @if (stale()) {
+    <button mat-stroked-button type="button" (click)="compare()" [disabled]="busy()" i18n>
+      Tải phiên bản mới
+    </button>
+    @if (newer(); as latest) {
+      <dl>
+        <dt i18n>Phiên bản đã mở</dt>
+        @if (entry(); as original) {
+          <dd>
+            {{ original.code }} · {{ original.name }} · {{ original.categoryName }} ·
+            {{ original.unitOfMeasureName }} · {{ displayQuantity(original.minimumStockLevel) }}
+          </dd>
+          <dd>{{ original.description ?? '—' }}</dd>
+        }
+        <dt i18n>Phiên bản hiện tại</dt>
+        <dd>
+          {{ latest.code }} · {{ latest.name }} · {{ latest.categoryName }} ·
+          {{ latest.unitOfMeasureName }} · {{ displayQuantity(latest.minimumStockLevel) }}
+          @if (!latest.isActive) {
+            <span i18n>(Ngừng hoạt động)</span>
+          }
+        </dd>
+        <dd>{{ latest.description ?? '—' }}</dd>
+      </dl>
+      <div class="actions">
+        <button mat-button type="button" (click)="useLatest(false)" i18n>
+          Dùng dữ liệu mới nhất
+        </button>
+        @if (editing) {
+          <button mat-button type="button" (click)="useLatest(true)" i18n>
+            Giữ nội dung đang nhập
+          </button>
+        }
+      </div>
+    }
+  }
+</section>
+
+<ng-template #confirm>
+  <h2 mat-dialog-title id="deactivate-title" i18n>Ngừng hoạt động vật phẩm</h2>
+  <mat-dialog-content i18n
+    >Vật phẩm {{ entry()?.name }} sẽ chuyển sang trạng thái ngừng hoạt động và vẫn được lưu trong hệ
+    thống.</mat-dialog-content
+  >
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false" i18n>Hủy</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true" i18n>Xác nhận</button>
+  </mat-dialog-actions>
+</ng-template>

@@ -1,0 +1,44 @@
+<fieldset>
+  <legend>{{ label() }}</legend>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ label() }}</mat-label>
+    <input matInput type="search" maxlength="100" [formControl]="search" />
+  </mat-form-field>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải tùy chọn…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="page(0)" i18n>Thử lại</button>
+  } @else if (result(); as data) {
+    @if (!data.items.length) {
+      <p role="status" i18n>Không tìm thấy tùy chọn.</p>
+    } @else {
+      <ul>
+        @for (option of data.items; track option.id) {
+          <li>
+            <button mat-button type="button" (click)="picked.emit(option)">
+              {{ option.code }}
+              @if (option.name !== option.code) {
+                · {{ option.name }}
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (data.totalCount > data.pageSize) {
+      <button mat-button type="button" [disabled]="data.page <= 1" (click)="page(-1)" i18n>
+        Tùy chọn trước
+      </button>
+      <button
+        mat-button
+        type="button"
+        [disabled]="data.page * data.pageSize >= data.totalCount"
+        (click)="page(1)"
+        i18n
+      >
+        Tùy chọn sau
+      </button>
+    }
+  }
+</fieldset>

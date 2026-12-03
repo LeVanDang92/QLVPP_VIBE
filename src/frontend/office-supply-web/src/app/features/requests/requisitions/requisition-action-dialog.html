@@ -1,0 +1,37 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+<form (submit)="$event.preventDefault(); submit()">
+  <mat-dialog-content>
+    <dl>
+      <dt i18n>Số yêu cầu</dt>
+      <dd>{{ data.draft.number }}</dd>
+      <dt i18n>Kỳ đặt hàng</dt>
+      <dd>{{ data.draft.cycleCode }}</dd>
+      <dt i18n>Phòng ban</dt>
+      <dd>{{ data.draft.departmentName }}</dd>
+      @if (data.cycle; as cycle) {
+        <dt i18n>Hạn gửi theo giờ Việt Nam</dt>
+        <dd>{{ format(cycle.deadlineAt) }} · {{ cycleLabels[cycle.status] }}</dd>
+      }
+      <dt i18n>Số dòng vật phẩm đã lưu</dt>
+      <dd>{{ data.draft.items.length }}</dd>
+    </dl>
+    <p>{{ consequence }}</p>
+    <mat-form-field>
+      <mat-label>{{ reasonLabel }}</mat-label>
+      <textarea
+        matInput
+        [formControl]="reason"
+        maxlength="1000"
+        [readonly]="busy()"
+        [required]="reasonRequired"
+      ></textarea>
+    </mat-form-field>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="busy()" i18n>Quay lại</button>
+    <button mat-flat-button type="submit" [disabled]="busy()">{{ confirm }}</button>
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,87 @@
+<div [class.workspace]="workspace()" [class.auth-layout]="!workspace()">
+  @if (workspace()) {
+    <a class="skip-link" href="#workspace-content" (click)="moveToContent($event)" i18n>
+      Chuyển đến nội dung
+    </a>
+    <aside class="workspace-sidebar">
+      <ng-container *ngTemplateOutlet="menu" />
+    </aside>
+    <dialog #drawer class="workspace-drawer" aria-label="Menu phân hệ" i18n-aria-label>
+      <button type="button" class="drawer-close" (click)="drawer.close()" i18n>Đóng menu</button>
+      <ng-container *ngTemplateOutlet="menu" />
+    </dialog>
+    <header class="workspace-header">
+      <button
+        type="button"
+        class="drawer-open"
+        (click)="drawer.showModal()"
+        aria-haspopup="dialog"
+        i18n
+      >
+        <span aria-hidden="true">☰</span>
+        Menu
+      </button>
+      <nav class="workspace-breadcrumb" aria-label="Vị trí hiện tại" i18n-aria-label>
+        @if (activeGroup(); as group) {
+          <span>{{ group.label }}</span><span class="breadcrumb-divider" aria-hidden="true">/</span>
+        }
+        <strong aria-current="page">{{ activePage() }}</strong>
+      </nav>
+      <div class="workspace-user">
+        <a routerLink="/account" class="profile-link" aria-label="Tài khoản" i18n-aria-label>
+          <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="profile-name">{{ session.user()?.displayName }}</span>
+        </a>
+        <app-logout-button />
+      </div>
+    </header>
+  } @else {
+    <header class="auth-brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1 i18n="@@appTitle">Quản lý văn phòng phẩm</h1>
+    </header>
+  }
+  <main id="workspace-content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+
+<ng-template #menu>
+  <a class="workspace-brand" routerLink="/account" (click)="drawer()?.nativeElement.close()">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span><strong>QLVPP</strong><small i18n>Quản lý văn phòng phẩm</small></span>
+  </a>
+  <nav class="workspace-nav" aria-label="Phân hệ" i18n-aria-label>
+    <a
+      class="workspace-link workspace-home"
+      routerLink="/account"
+      routerLinkActive="workspace-link-active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      (click)="drawer()?.nativeElement.close()"
+    >
+      <span class="group-symbol" aria-hidden="true">▦</span><span i18n>Tổng quan</span>
+    </a>
+    @for (group of navigation.groups(); track group.key) {
+      <div class="workspace-group">
+        <h2 [attr.data-module]="group.key">{{ group.label }}</h2>
+        @for (link of group.links; track link.path) {
+          <a
+            class="workspace-link"
+            [routerLink]="link.path"
+            routerLinkActive="workspace-link-active"
+            [routerLinkActiveOptions]="{
+              paths: 'subset',
+              queryParams: 'ignored',
+              matrixParams: 'ignored',
+              fragment: 'ignored',
+            }"
+            ariaCurrentWhenActive="page"
+            (click)="drawer()?.nativeElement.close()"
+            >{{ link.label }}</a
+          >
+        }
+      </div>
+    }
+  </nav>
+</ng-template>

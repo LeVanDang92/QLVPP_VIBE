@@ -1,0 +1,104 @@
+<section class="directory-panel" aria-labelledby="cycle-list-title">
+  <header class="directory-heading">
+    <h2 id="cycle-list-title" i18n>Kỳ đặt hàng</h2>
+    @if (canManage()) {
+      <a mat-flat-button routerLink="new" i18n>Tạo kỳ đặt hàng</a>
+    }
+  </header>
+  <div class="directory-filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Tìm theo mã kỳ</mat-label>
+      <input matInput [formControl]="search" maxlength="50" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Trạng thái</mat-label>
+      <mat-select value="" (selectionChange)="change({ status: $event.value, page: 1 })">
+        <mat-option value="" i18n>Tất cả</mat-option>
+        <mat-option value="Draft">{{ labels.Draft }}</mat-option>
+        <mat-option value="Open">{{ labels.Open }}</mat-option>
+        <mat-option value="Closed">{{ labels.Closed }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Sắp xếp</mat-label>
+      <mat-select value="-code" (selectionChange)="change({ sort: $event.value, page: 1 })">
+        <mat-option value="-code" i18n>Mã kỳ giảm dần</mat-option>
+        <mat-option value="code" i18n>Mã kỳ tăng dần</mat-option>
+        <mat-option value="deadlineAt" i18n>Hạn sớm nhất</mat-option>
+        <mat-option value="-deadlineAt" i18n>Hạn muộn nhất</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải kỳ đặt hàng…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="change({})" i18n>Thử lại</button>
+  } @else if (result(); as page) {
+    @if (page.items.length) {
+      <div
+        class="table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label="Danh sách kỳ đặt hàng"
+        i18n-aria-label
+      >
+        <table class="directory-table">
+          <thead>
+            <tr>
+              <th scope="col" i18n>Mã kỳ</th>
+              <th scope="col" i18n>Hạn gửi yêu cầu (giờ Việt Nam)</th>
+              <th scope="col" i18n>Trạng thái</th>
+              <th scope="col" i18n>Cập nhật</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cycle of page.items; track cycle.id) {
+              <tr>
+                <td>
+                  <a mat-button [routerLink]="[cycle.id]">{{ cycle.code }}</a>
+                </td>
+                <td>{{ format(cycle.deadlineAt) }}</td>
+                <td>
+                  {{ labels[cycle.status] }}
+                  @if (cycle.status === 'Open') {
+                    @if (inTime(cycle.deadlineAt)) {
+                      <span i18n>· Còn hạn</span>
+                    } @else {
+                      <span i18n>· Đã hết hạn</span>
+                    }
+                  }
+                </td>
+                <td>{{ cycle.updatedAt ? format(cycle.updatedAt) : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="directory-empty" role="status" i18n>Không tìm thấy kỳ đặt hàng.</p>
+    }
+    @if (page.page > 1 || pageCount() > 1) {
+      <nav class="directory-pages" aria-label="Phân trang" i18n-aria-label>
+        <button
+          mat-button
+          (click)="change({ page: page.page - 1 })"
+          [disabled]="page.page <= 1"
+          i18n
+        >
+          Trang trước
+        </button>
+        <span i18n>Trang {{ page.page }} / {{ pageCount() }}</span>
+        <button
+          mat-button
+          (click)="change({ page: page.page + 1 })"
+          [disabled]="page.page >= pageCount()"
+          i18n
+        >
+          Trang sau
+        </button>
+      </nav>
+    }
+  }
+</section>
+<router-outlet />

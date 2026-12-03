@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.angular/
+**/TestResults/
+**/playwright-report/
+**/test-results/
+/src/frontend/office-supply-web/src/app/core/api/generated/
+.local/
+*.user
+.env
+.env.*
+*.pfx
+*.pem

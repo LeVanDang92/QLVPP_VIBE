@@ -1,0 +1,123 @@
+<section class="directory-panel" aria-labelledby="po-list-title">
+  <header class="page-heading">
+    <h1 id="po-list-title" i18n>Đơn mua hàng</h1>
+    @if (createAllowed()) {
+      <a mat-flat-button routerLink="new" i18n>Lập đơn mua</a>
+    }
+  </header>
+  <form class="directory-filters" [formGroup]="form" (submit)="$event.preventDefault(); load()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+      <mat-label i18n>Tìm số đơn hoặc nhà cung cấp</mat-label>
+      <input matInput type="search" formControlName="search" maxlength="100" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Trạng thái đơn</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="" i18n>Tất cả</mat-option>
+        @for (state of stateKeys; track state) {
+          <mat-option [value]="state">{{ states[state] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+      <mat-label i18n>Dự kiến từ ngày</mat-label>
+      <input matInput type="date" formControlName="from" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+      <mat-label i18n>Dự kiến trước ngày</mat-label>
+      <input matInput type="date" formControlName="to" />
+    </mat-form-field>
+  </form>
+  <div class="directory-filters lookups">
+    @if (supplierAllowed()) {
+      <app-purchasing-picker
+        kind="supplier"
+        label="Nhà cung cấp"
+        i18n-label
+        [selected]="supplier()"
+        (selectedChange)="select('supplier', $event)"
+      />
+    }
+    @if (warehouseAllowed()) {
+      <app-purchasing-picker
+        kind="warehouse"
+        label="Kho nhận"
+        i18n-label
+        [selected]="warehouse()"
+        (selectedChange)="select('warehouse', $event)"
+      />
+    }
+    @if (productAllowed()) {
+      <app-purchasing-picker
+        kind="product"
+        label="Vật phẩm"
+        i18n-label
+        [selected]="product()"
+        (selectedChange)="select('product', $event)"
+      />
+    }
+  </div>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải đơn mua hàng…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="load()" i18n>Tải lại danh sách</button>
+  } @else if (rows(); as page) {
+    <div class="table-wrap">
+      <table aria-label="Đơn mua hàng" i18n-aria-label>
+        <thead>
+          <tr>
+            <th scope="col" i18n>Số đơn</th>
+            <th scope="col" i18n>Nhà cung cấp</th>
+            <th scope="col" i18n>Kho nhận</th>
+            <th scope="col" i18n>Trạng thái</th>
+            <th scope="col" i18n>Ngày xác nhận</th>
+            <th scope="col" i18n>Ngày dự kiến</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of page.items; track row.id) {
+            <tr>
+              <td>
+                <a [routerLink]="[row.id]">{{ row.number }}</a>
+              </td>
+              <td>{{ labels().get(row.supplierId) ?? row.supplierId }}</td>
+              <td>{{ labels().get(row.warehouseId) ?? row.warehouseId }}</td>
+              <td>
+                <span class="chip" [attr.data-state]="row.status">{{ states[row.status] }}</span>
+              </td>
+              <td>{{ row.orderedAt ? time(row.orderedAt) : '—' }}</td>
+              <td>{{ date(row.expectedDate) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" i18n>Không có đơn mua phù hợp.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <button
+        mat-button
+        type="button"
+        [disabled]="page.page <= 1"
+        (click)="load(page.page - 1)"
+        i18n
+      >
+        Trang trước
+      </button>
+      <span aria-live="polite" i18n>Trang {{ page.page }} · {{ page.totalCount }} đơn</span>
+      <button
+        mat-button
+        type="button"
+        [disabled]="page.page * page.pageSize >= page.totalCount"
+        (click)="load(page.page + 1)"
+        i18n
+      >
+        Trang sau
+      </button>
+    </div>
+  }
+</section>
+<router-outlet />

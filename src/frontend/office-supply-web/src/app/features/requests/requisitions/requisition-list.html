@@ -1,0 +1,154 @@
+<section class="directory-panel" aria-labelledby="requisition-list-title">
+  <header class="directory-heading">
+    @if (approvalQueue) {
+      <h2 id="requisition-list-title" i18n>Chờ tôi phê duyệt</h2>
+    } @else {
+      <h2 id="requisition-list-title" i18n>Yêu cầu vật phẩm</h2>
+    }
+    @if (approvalQueue || canOpenApprovalQueue() || canCreate()) {
+      <div class="directory-actions">
+        @if (approvalQueue) {
+          <a mat-button routerLink="/requests/requisitions" i18n>Yêu cầu vật phẩm</a>
+        } @else if (canOpenApprovalQueue()) {
+          <a mat-button routerLink="approval-queue" i18n>Chờ tôi phê duyệt</a>
+        }
+        @if (canCreate()) {
+          <a mat-flat-button routerLink="new" i18n>Tạo yêu cầu</a>
+        }
+      </div>
+    }
+  </header>
+  <div class="directory-filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Tìm theo số yêu cầu</mat-label>
+      <input matInput [formControl]="search" maxlength="50" />
+    </mat-form-field>
+    @if (!approvalQueue) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Phạm vi</mat-label>
+        <mat-select
+          [value]="initialMine"
+          (selectionChange)="change({ mine: $event.value, page: 1 })"
+        >
+          <mat-option [value]="true" i18n>Yêu cầu của tôi</mat-option
+          ><mat-option [value]="false" i18n>Tất cả trong phạm vi</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Trạng thái</mat-label>
+        <mat-select value="" (selectionChange)="change({ status: $event.value, page: 1 })">
+          <mat-option value="" i18n>Tất cả</mat-option>
+          @for (status of statuses; track status[0]) {
+            <mat-option [value]="status[0]">{{ status[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Sắp xếp</mat-label>
+      <mat-select value="-createdAt" (selectionChange)="change({ sort: $event.value, page: 1 })">
+        <mat-option value="-createdAt" i18n>Mới nhất</mat-option
+        ><mat-option value="createdAt" i18n>Cũ nhất</mat-option>
+        <mat-option value="number" i18n>Số yêu cầu tăng dần</mat-option
+        ><mat-option value="-number" i18n>Số yêu cầu giảm dần</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (canFilterCycle()) {
+    <button mat-button type="button" (click)="selectingCycle.set(!selectingCycle())" i18n>
+      Lọc theo kỳ đặt hàng
+    </button>
+    @if (cycle(); as selected) {
+      <span>{{ selected.code }}</span><button
+        mat-button
+        type="button"
+        (click)="chooseCycle(null)"
+        i18n
+      >
+        Bỏ lọc kỳ
+      </button>
+    }
+    @if (selectingCycle()) {
+      <app-requisition-picker
+        kind="cycle"
+        [label]="cycleSearchLabel"
+        (chosen)="chooseCycle($event)"
+      />
+    }
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải yêu cầu…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button (click)="change({})" i18n>Thử lại</button>
+  } @else if (result(); as page) {
+    @if (page.items.length) {
+      <div
+        class="table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label="Danh sách yêu cầu"
+        i18n-aria-label
+      >
+        <table class="directory-table">
+          <thead>
+            <tr>
+              <th scope="col" i18n>Số yêu cầu</th>
+              <th scope="col" i18n>Kỳ</th>
+              <th scope="col" i18n>Phòng ban</th>
+              <th scope="col" i18n>Ngày tạo</th>
+              <th scope="col" i18n>Trạng thái</th>
+              @if (!approvalQueue) {
+                <th scope="col" i18n>Thao tác</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of page.items; track row.id) {
+              <tr>
+                <td>
+                  <a mat-button [routerLink]="[row.id]">{{ row.number }}</a>
+                </td>
+                <td>{{ row.cycleCode }}</td>
+                <td>{{ row.departmentName }}</td>
+                <td>{{ date(row.createdAt) }}</td>
+                <td>{{ labels[row.status] }}</td>
+                @if (!approvalQueue) {
+                  <td>
+                    @if (canEdit(row)) {
+                      <a mat-button [routerLink]="[row.id, 'edit']" i18n>Sửa bản nháp</a>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="directory-empty" role="status" i18n>Không tìm thấy yêu cầu trong phạm vi này.</p>
+    }
+    @if (page.page > 1 || page.totalCount > page.pageSize) {
+      <nav class="directory-pages" aria-label="Phân trang" i18n-aria-label>
+        <button
+          mat-button
+          (click)="change({ page: page.page - 1 })"
+          [disabled]="page.page <= 1"
+          i18n
+        >
+          Trang trước
+        </button>
+        <span i18n>Trang {{ page.page }}</span>
+        <button
+          mat-button
+          (click)="change({ page: page.page + 1 })"
+          [disabled]="page.page * page.pageSize >= page.totalCount"
+          i18n
+        >
+          Trang sau
+        </button>
+      </nav>
+    }
+  }
+</section>
+<router-outlet />

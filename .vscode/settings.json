@@ -1,0 +1,11 @@
+{
+  "dotnet.defaultSolution": "OfficeSupplyManagement.slnx",
+  "eslint.workingDirectories": ["src/frontend/office-supply-web"],
+  "editor.formatOnSave": true,
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp"
+  },
+  "[typescript][html][scss][json][jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}

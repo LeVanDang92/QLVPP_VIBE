@@ -1,0 +1,68 @@
+<h2 mat-dialog-title>{{ title }}</h2>
+<form (submit)="$event.preventDefault(); submit()">
+  <mat-dialog-content>
+    <p>
+      {{ data.demand.requisitionNumber }} · {{ data.demand.product.code }} ·
+      {{ data.demand.product.name }}
+    </p>
+    @if (data.kind === 'reserve') {
+      <p>{{ data.stock.warehouse.code }} · {{ data.stock.warehouse.name }}</p>
+      <dl>
+        <dt i18n>Số lượng yêu cầu</dt>
+        <dd>{{ display(data.demand.requested) }}</dd>
+        <dt i18n>Đang giữ</dt>
+        <dd>{{ display(data.demand.reserved) }}</dd>
+        <dt i18n>Còn thiếu</dt>
+        <dd>{{ display(data.demand.shortage) }}</dd>
+        <dt i18n>Khả dụng tại kho trung tâm</dt>
+        <dd>{{ display(data.stock.available) }}</dd>
+      </dl>
+      <mat-form-field appearance="outline">
+        <mat-label i18n>Số lượng giữ ({{ data.demand.unitOfMeasure.code }})</mat-label>
+        <input
+          matInput
+          type="text"
+          inputmode="decimal"
+          maxlength="64"
+          [formControl]="input"
+          [readonly]="busy() || !!retry() || reload()"
+        />
+      </mat-form-field>
+    } @else {
+      <p>{{ data.reservation.warehouse.code }} · {{ data.reservation.warehouse.name }}</p>
+      <p i18n>Bản ghi {{ data.reservation.id }}</p>
+      <p i18n>
+        Nhả toàn bộ {{ display(data.reservation.activeHeld) }}
+        {{ data.demand.unitOfMeasure.code }} đang giữ. Lịch sử giữ hàng tiếp tục chặn hủy yêu cầu.
+      </p>
+      <mat-form-field appearance="outline">
+        <mat-label i18n>Lý do nhả hàng</mat-label>
+        <textarea
+          matInput
+          rows="3"
+          [formControl]="input"
+          [readonly]="busy() || !!retry() || reload()"
+        ></textarea>
+      </mat-form-field>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" [disabled]="busy()" i18n>Đóng</button>
+    @if (reload()) {
+      <button mat-flat-button type="button" (click)="reloadData()" i18n>Tải lại dữ liệu</button>
+    } @else {
+      <button mat-flat-button type="submit" [disabled]="busy()">
+        @if (retry()) {
+          <ng-container i18n>Thử lại cùng yêu cầu</ng-container>
+        } @else if (data.kind === 'reserve') {
+          <ng-container i18n>Xác nhận giữ</ng-container>
+        } @else {
+          <ng-container i18n>Xác nhận nhả</ng-container>
+        }
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

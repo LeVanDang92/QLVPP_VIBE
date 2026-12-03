@@ -1,0 +1,338 @@
+<section class="directory-panel" aria-labelledby="consolidation-title">
+  <nav aria-label="Điều phối nhu cầu" i18n-aria-label>
+    <a mat-button routerLink="/account" i18n>Tài khoản</a>
+  </nav>
+  <h2 id="consolidation-title" i18n>Tổng hợp nhu cầu</h2>
+  @if (!accessLost()) {
+    <div class="filters">
+      @for (filter of filters; track filter.kind) {
+        <div class="filter-choice">
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.aria-expanded]="choosing() === filter.kind"
+            (click)="choosing.set(choosing() === filter.kind ? null : filter.kind)"
+          >
+            {{ filter.label }}
+          </button>
+          @if (chosen()[filter.kind]; as option) {
+            <span
+              >{{ option.code }}
+              @if (option.name !== option.code) {
+                · {{ option.name }}
+              }
+            </span>
+            <button mat-button type="button" (click)="pick(filter.kind, undefined)" i18n>
+              Bỏ lọc {{ filter.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <div class="directory-filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Trạng thái thiếu</mat-label>
+        <mat-select
+          value="shortage"
+          (selectionChange)="setFilters({ shortageStatus: $event.value })"
+        >
+          <mat-option value="shortage" i18n>Còn thiếu</mat-option>
+          <mat-option value="covered" i18n>Đã đủ nguồn</mat-option>
+          <mat-option value="all" i18n>Tất cả</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Sắp xếp</mat-label>
+        <mat-select
+          value="requisitionNumber"
+          (selectionChange)="setFilters({ sort: $event.value })"
+        >
+          <mat-option value="requisitionNumber" i18n>Số yêu cầu tăng dần</mat-option>
+          <mat-option value="-requisitionNumber" i18n>Số yêu cầu giảm dần</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <button
+        mat-button
+        type="button"
+        (click)="refresh()"
+        [disabled]="gridLoading() || detailLoading()"
+        i18n
+      >
+        Tải lại dữ liệu
+      </button>
+    </div>
+    @for (filter of filters; track filter.kind) {
+      @if (choosing() === filter.kind) {
+        <app-consolidation-picker
+          [kind]="filter.kind"
+          [label]="filter.label"
+          (picked)="pick(filter.kind, $event)"
+          (denied)="deny($event)"
+        />
+      }
+    }
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (maySelect() && !accessLost() && purchaseSelection.rows().length) {
+    <section class="details">
+      <p role="status" i18n>Đã chọn {{ purchaseSelection.rows().length }} dòng để lập đơn mua.</p>
+      @if (checkingPurchaseSelection()) {
+        <p role="status" i18n>Đang xác minh phần còn thiếu…</p>
+      }
+      @if (purchaseSelectionError()) {
+        <p role="alert">{{ purchaseSelectionError() }}</p>
+      }
+      @for (entry of unavailableSelections(); track entry.row.requisitionItemId) {
+        <p i18n>
+          {{ entry.row.requisitionNumber }} · {{ entry.row.product.code }} không còn đủ điều kiện.
+          <button
+            mat-button
+            type="button"
+            (click)="purchaseSelection.remove([entry.row.requisitionItemId])"
+          >
+            Bỏ dòng này
+          </button>
+        </p>
+      }
+      <a
+        mat-flat-button
+        routerLink="purchase-orders/new"
+        [disabled]="
+          checkingPurchaseSelection() ||
+          !!purchaseSelectionError() ||
+          !!unavailableSelections().length
+        "
+        i18n
+        >Lập đơn mua</a
+      >
+      <button mat-button type="button" (click)="purchaseSelection.clear()" i18n>
+        Bỏ tất cả lựa chọn
+      </button>
+    </section>
+  }
+  @if (gridError()) {
+    <p role="alert">{{ gridError() }}</p>
+  } @else if (gridLoading()) {
+    <p role="status" i18n>Đang tải nhu cầu…</p>
+  } @else if (grid(); as page) {
+    @if (!page.items.length) {
+      <p role="status" i18n>Không có nhu cầu phù hợp.</p>
+    } @else {
+      <div class="directory-table">
+        <table aria-label="Nhu cầu đã duyệt" i18n-aria-label>
+          <thead>
+            <tr>
+              @if (maySelect()) {
+                <th scope="col" i18n>Chọn mua</th>
+              }
+              <th scope="col" i18n>Yêu cầu</th>
+              <th scope="col" i18n>Kỳ</th>
+              <th scope="col" i18n>Phòng ban</th>
+              <th scope="col" i18n>Vật phẩm</th>
+              <th scope="col" i18n>Đơn vị</th>
+              <th scope="col" i18n>Số lượng yêu cầu</th>
+              <th scope="col" i18n>Đã đáp ứng</th>
+              <th scope="col" i18n>Đang giữ</th>
+              <th scope="col" i18n>Đang mua</th>
+              <th scope="col" i18n>Còn thiếu</th>
+              <th scope="col" i18n>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of page.items; track row.requisitionItemId) {
+              <tr>
+                @if (maySelect()) {
+                  <td>
+                    <mat-checkbox
+                      [attr.aria-label]="
+                        'Chọn mua ' + row.requisitionNumber + ' · ' + row.product.code
+                      "
+                      [checked]="selectedDemandIds().has(row.requisitionItemId)"
+                      [disabled]="
+                        checkingPurchaseSelection() ||
+                        (!purchasable(row) && !selectedDemandIds().has(row.requisitionItemId))
+                      "
+                      (change)="purchaseSelection.toggle(row)"
+                    />
+                  </td>
+                }
+                <td>{{ row.requisitionNumber }}</td>
+                <td>{{ row.cycleCode }}</td>
+                <td>{{ row.department.name }}</td>
+                <td>{{ row.product.code }} · {{ row.product.name }}</td>
+                <td>{{ row.unitOfMeasure.code }}</td>
+                <td class="quantity">{{ display(row.requested) }}</td>
+                <td class="quantity">{{ display(row.fulfilled) }}</td>
+                <td class="quantity">{{ display(row.reserved) }}</td>
+                <td class="quantity">{{ display(row.openPurchase) }}</td>
+                <td class="quantity">{{ display(row.shortage) }}</td>
+                <td>
+                  <button mat-button type="button" (click)="openLine(row)" i18n>
+                    Xem giữ hàng
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="pagination">
+      <button
+        mat-button
+        type="button"
+        [disabled]="page.page <= 1"
+        (click)="gridPage(page.page - 1)"
+        i18n
+      >
+        Trang trước
+      </button>
+      <span aria-live="polite" i18n>Trang {{ page.page }} · {{ page.totalCount }} kết quả</span>
+      <button
+        mat-button
+        type="button"
+        [disabled]="page.page * page.pageSize >= page.totalCount"
+        (click)="gridPage(page.page + 1)"
+        i18n
+      >
+        Trang sau
+      </button>
+    </div>
+  }
+
+  @if (detailLoading()) {
+    <p role="status" i18n>Đang tải chi tiết giữ hàng…</p>
+  }
+  @if (detailError()) {
+    <p role="alert">{{ detailError() }}</p>
+  }
+  @if (detail(); as selected) {
+    <section aria-labelledby="consolidation-detail-title" class="details">
+      <h3 id="consolidation-detail-title" i18n>
+        Giữ hàng cho {{ selected.demand.requisitionNumber }} · {{ selected.demand.product.code }}
+      </h3>
+      <dl class="summary">
+        <div>
+          <dt i18n>Số lượng yêu cầu</dt>
+          <dd>{{ display(selected.demand.requested) }}</dd>
+        </div>
+        <div>
+          <dt i18n>Đang giữ</dt>
+          <dd>{{ display(selected.demand.reserved) }}</dd>
+        </div>
+        <div>
+          <dt i18n>Còn thiếu</dt>
+          <dd>{{ display(selected.demand.shortage) }}</dd>
+        </div>
+        @if (selected.stock; as stock) {
+          <div>
+            <dt i18n>Khả dụng tại kho trung tâm</dt>
+            <dd>{{ display(stock.available) }} · {{ stock.warehouse.name }}</dd>
+          </div>
+        }
+      </dl>
+      @if (stockError()) {
+        <p role="alert">{{ stockError() }}</p>
+      } @else if (!selected.stock) {
+        <p i18n>Chưa có kho trung tâm đang hoạt động trong phạm vi đọc.</p>
+      }
+      @if (selected.demand.reservationEligibilityIssues.length) {
+        <ul>
+          @for (issue of selected.demand.reservationEligibilityIssues; track issue) {
+            <li>{{ eligibility[issue] }}</li>
+          }
+        </ul>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!mayReserve(selected) || actionOpen()"
+        (click)="reserve(selected)"
+        i18n
+      >
+        Giữ hàng
+      </button>
+      <h4 i18n>Lịch sử giữ hàng</h4>
+      @if (!selected.history.items.length) {
+        <p role="status" i18n>Chưa có bản ghi giữ hàng.</p>
+      } @else {
+        <div class="directory-table">
+          <table aria-label="Lịch sử giữ hàng" i18n-aria-label>
+            <thead>
+              <tr>
+                <th scope="col" i18n>Bản ghi</th>
+                <th scope="col" i18n>Kho</th>
+                <th scope="col" i18n>Ngày tạo</th>
+                <th scope="col" i18n>Lượng gốc</th>
+                <th scope="col" i18n>Đã tiêu thụ</th>
+                <th scope="col" i18n>Đã nhả</th>
+                <th scope="col" i18n>Còn giữ</th>
+                <th scope="col" i18n>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of selected.history.items; track row.id) {
+                <tr>
+                  <td class="record-id">{{ row.id }}</td>
+                  <td>{{ row.warehouse.code }} · {{ row.warehouse.name }}</td>
+                  <td>
+                    <time [attr.datetime]="row.createdAt">{{ formatTime(row.createdAt) }}</time>
+                  </td>
+                  <td class="quantity">{{ display(row.quantity) }}</td>
+                  <td class="quantity">{{ display(row.consumedQuantity) }}</td>
+                  <td class="quantity">{{ display(row.releasedQuantity) }}</td>
+                  <td class="quantity">{{ display(row.activeHeld) }}</td>
+                  <td>
+                    @if (row.activeHeld !== '0.000' && row.version) {
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="release(selected, row)"
+                        [disabled]="actionOpen()"
+                        i18n
+                      >
+                        Nhả giữ
+                      </button>
+                    } @else {
+                      <span i18n>Hết lượng giữ</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (selected.history.totalCount > selected.history.pageSize) {
+        <div class="pagination">
+          <button
+            mat-button
+            type="button"
+            [disabled]="selected.history.page <= 1"
+            (click)="historyPage(selected.history.page - 1)"
+            i18n
+          >
+            Trang lịch sử trước
+          </button>
+          <span aria-live="polite" i18n
+            >Trang {{ selected.history.page }} · {{ selected.history.totalCount }} bản ghi</span
+          >
+          <button
+            mat-button
+            type="button"
+            [disabled]="
+              selected.history.page * selected.history.pageSize >= selected.history.totalCount
+            "
+            (click)="historyPage(selected.history.page + 1)"
+            i18n
+          >
+            Trang lịch sử sau
+          </button>
+        </div>
+      }
+    </section>
+  }
+</section>
+<router-outlet />

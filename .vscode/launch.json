@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Office Supply API (HTTPS)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build backend",
+      "program": "${workspaceFolder}/src/backend/OfficeSupply.Api/bin/Debug/net11.0/OfficeSupply.Api.dll",
+      "cwd": "${workspaceFolder}/src/backend/OfficeSupply.Api",
+      "launchSettingsProfile": "https"
+    },
+    {
+      "name": "Office Supply Angular (Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "preLaunchTask": "Serve Angular",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/src/frontend/office-supply-web"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Office Supply (API + Angular)",
+      "configurations": ["Office Supply API (HTTPS)", "Office Supply Angular (Edge)"],
+      "stopAll": true
+    }
+  ]
+}

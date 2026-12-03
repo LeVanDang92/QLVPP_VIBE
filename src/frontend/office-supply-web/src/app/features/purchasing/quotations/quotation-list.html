@@ -1,0 +1,133 @@
+<section aria-labelledby="quotes-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="quotes-title" i18n>Báo giá nhà cung cấp</h1>
+      <p i18n>Theo dõi báo giá và quyết định mua hàng.</p>
+    </div>
+    @if (canWrite()) {
+      <a mat-flat-button [routerLink]="[route, 'new']" i18n>Tạo báo giá</a>
+    }
+  </header>
+  @if (canRead()) {
+    <div class="directory-filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always"
+        ><mat-label i18n>Số báo giá hoặc nhà cung cấp</mat-label>
+        <input
+          matInput
+          type="search"
+          maxlength="100"
+          #search
+          (input)="grid.filter({ search: search.value.trim() }, 280)"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Trạng thái</mat-label>
+        <select matNativeControl #status (change)="setStatus(status.value)">
+          <option value="" i18n>Tất cả trạng thái</option>
+          @for (item of statuses; track item) {
+            <option [value]="item">{{ labels[item] }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+        <mat-label i18n>Hạn từ ngày</mat-label>
+        <input matInput type="date" #from (change)="grid.filter({ from: from.value })" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+        <mat-label i18n>Hạn trước ngày</mat-label>
+        <input matInput type="date" #to (change)="grid.filter({ to: to.value })" />
+      </mat-form-field>
+    </div>
+    <div class="directory-filters lookups">
+      @if (supplierLookup()) {
+        <app-purchasing-picker
+          kind="supplier"
+          [label]="supplierLabel"
+          (selectedChange)="grid.filter({ supplierId: $event?.id })"
+        />
+      }
+      @if (productLookup()) {
+        <app-purchasing-picker
+          kind="product"
+          [label]="productLabel"
+          (selectedChange)="grid.filter({ productId: $event?.id })"
+        />
+      }
+    </div>
+    @if (grid.loading()) {
+      <p role="status" i18n>Đang tải báo giá…</p>
+    } @else if (grid.error()) {
+      <p role="alert">{{ grid.error() }}</p>
+      <button mat-button type="button" (click)="grid.refresh()" i18n>Tải lại danh sách</button>
+    } @else if (grid.page(); as page) {
+      @if (!page.items.length) {
+        <p role="status" i18n>Không có báo giá phù hợp.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" i18n>Số báo giá</th>
+                <th scope="col" i18n>Nhà cung cấp</th>
+                <th scope="col" i18n>Trạng thái</th>
+                <th scope="col" i18n>Hiệu lực đến</th>
+                <th scope="col" i18n>Tiền tệ</th>
+                <th scope="col" i18n>Số dòng</th>
+                @if (canWrite()) {
+                  <th scope="col" i18n>Thao tác</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of page.items; track row.id) {
+                <tr>
+                  <td>
+                    <a [routerLink]="[route, row.id]">{{ row.number }}</a>
+                  </td>
+                  <td>
+                    <strong>{{ row.supplierName }}</strong><small>{{ row.supplierCode }}</small>
+                  </td>
+                  <td>
+                    <span class="chip" [attr.data-state]="row.status">{{
+                      labels[row.status]
+                    }}</span>
+                  </td>
+                  <td>{{ date(row.validUntil) }}</td>
+                  <td>{{ row.currency }}</td>
+                  <td>{{ row.lineCount }}</td>
+                  @if (canWrite()) {
+                    <td>
+                      @if (row.status === 'Draft') {
+                        <a mat-button [routerLink]="[route, row.id, 'edit']" i18n
+                          >Sửa bản nháp {{ row.number }}</a
+                        >
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <footer class="pagination">
+        <span i18n>Trang {{ page.page }} · {{ page.totalCount }} báo giá</span>
+        <button mat-button type="button" [disabled]="page.page <= 1" (click)="grid.move(-1)" i18n>
+          Trang trước
+        </button>
+        <button
+          mat-button
+          type="button"
+          [disabled]="page.page * page.pageSize >= page.totalCount"
+          (click)="grid.move(1)"
+          i18n
+        >
+          Trang sau
+        </button>
+      </footer>
+    }
+  } @else {
+    <p role="alert" i18n>Bạn không còn quyền xem báo giá.</p>
+  }
+</section>
+<router-outlet />

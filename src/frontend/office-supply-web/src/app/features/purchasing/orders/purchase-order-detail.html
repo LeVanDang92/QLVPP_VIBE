@@ -1,0 +1,161 @@
+<section class="directory-panel">
+  <nav><a mat-button routerLink="/purchasing/purchase-orders" i18n>Danh sách đơn mua</a></nav>
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải chi tiết đơn…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="refresh()" i18n>Tải lại chi tiết</button>
+  } @else if (order(); as document) {
+    <header class="page-heading">
+      <h1>{{ document.number }}</h1>
+      <span class="chip" [attr.data-state]="document.status">{{ states[document.status] }}</span>
+    </header>
+    <dl class="details">
+      <div>
+        <dt i18n>Nhà cung cấp</dt>
+        <dd>{{ labels().get(document.supplierId) ?? document.supplierId }}</dd>
+      </div>
+      <div>
+        <dt i18n>Kho nhận</dt>
+        <dd>{{ labels().get(document.warehouseId) ?? document.warehouseId }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày xác nhận</dt>
+        <dd>{{ document.orderedAt ? time(document.orderedAt) : '—' }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày dự kiến</dt>
+        <dd>{{ date(document.expectedDate) }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày tạo</dt>
+        <dd>{{ time(document.createdAt) }}</dd>
+      </div>
+      <div>
+        <dt i18n>Phiên bản</dt>
+        <dd>
+          <code>{{ document.version }}</code>
+        </dd>
+      </div>
+      @if (document.notes) {
+        <div>
+          <dt i18n>Ghi chú</dt>
+          <dd>{{ document.notes }}</dd>
+        </div>
+      }
+      @if (document.totalAmount; as total) {
+        <div>
+          <dt i18n>Tổng tiền đã lưu</dt>
+          <dd>{{ display(total) }} {{ document.currency }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="actions">
+      @if (vendorAllowed()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="vendorDownloading()"
+          (click)="downloadVendorList()"
+          i18n
+        >
+          Tải danh sách NCC (CSV)
+        </button>
+        @if (vendorDownloading()) {
+          <span role="status" i18n>Đang tải danh sách nhà cung cấp…</span>
+          <button mat-button type="button" (click)="cancelVendorDownload()" i18n>Dừng tải</button>
+        }
+      }
+      @if (editAllowed()) {
+        <a mat-stroked-button routerLink="edit" i18n>Sửa nháp</a>
+      }
+      @if (confirmAllowed()) {
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="activeDialog()"
+          (click)="act('confirm')"
+          i18n
+        >
+          Xác nhận đơn mua
+        </button>
+      }
+      @if (cancelAllowed()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="activeDialog()"
+          (click)="act('cancel')"
+          i18n
+        >
+          Hủy đơn mua
+        </button>
+      }
+      <button mat-button type="button" [disabled]="activeDialog()" (click)="refresh()" i18n>
+        Tải lại chi tiết
+      </button>
+    </div>
+    @if (vendorError()) {
+      <p role="alert">{{ vendorError() }}</p>
+    }
+    @for (item of document.items; track item.id) {
+      <section class="line">
+        <h2>{{ labels().get(item.productId) ?? item.productId }}</h2>
+        <p i18n>
+          Số lượng đặt <strong>{{ display(item.quantity) }}</strong>
+        </p>
+        @if (item.unitPrice !== undefined) {
+          <p i18n>
+            Đơn giá đã lưu {{ display(item.unitPrice) }} {{ document.currency }} · Thành tiền
+            {{ display(item.lineAmount) }} {{ document.currency }}
+          </p>
+        }
+        @if (item.priceId) {
+          <p i18n>
+            Mã kỳ giá <code>{{ item.priceId }}</code>
+          </p>
+        }
+        @if (item.quotationItemId) {
+          <p i18n>
+            Mã dòng báo giá <code>{{ item.quotationItemId }}</code>
+          </p>
+        }
+        @if (item.allocations; as allocations) {
+          <div class="table-wrap">
+            <table aria-label="Phân bổ nhu cầu" i18n-aria-label>
+              <thead>
+                <tr>
+                  <th scope="col" i18n>Mã dòng nhu cầu</th>
+                  <th scope="col" i18n>Số lượng</th>
+                  <th scope="col" i18n>Đã nhận</th>
+                  <th scope="col" i18n>Đã hủy</th>
+                  @if (document.orderedAt) {
+                    <th scope="col" i18n>Còn mở</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of allocations; track row.id) {
+                  <tr>
+                    <td>
+                      <code>{{ row.requisitionItemId }}</code>
+                    </td>
+                    <td>{{ display(row.quantity) }}</td>
+                    <td>{{ display(row.receivedQuantity) }}</td>
+                    <td>{{ display(row.cancelledQuantity) }}</td>
+                    @if (document.orderedAt) {
+                      <td>{{ outstanding(row) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</section>

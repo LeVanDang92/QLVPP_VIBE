@@ -1,0 +1,140 @@
+<section aria-labelledby="editor-title">
+  <a [routerLink]="original() ? [listRoute, original()?.id] : [listRoute]" i18n>← Quay lại</a>
+  <header class="page-heading">
+    <h1 id="editor-title">
+      @if (editing()) {
+        <ng-container i18n>Sửa bản nháp báo giá</ng-container>
+      } @else {
+        <ng-container i18n>Tạo báo giá</ng-container>
+      }
+    </h1>
+  </header>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (!canWrite() || denied()) {
+    <p role="alert" i18n>Bạn không còn quyền chỉnh sửa hoặc báo giá không còn khả dụng.</p>
+  } @else if (loading() && !stale()) {
+    <p role="status" i18n>Đang tải báo giá…</p>
+  } @else if (editing() && !original()) {
+    <button mat-button type="button" (click)="reload()" i18n>Tải lại báo giá</button>
+  } @else if (original() && original()?.status !== 'Draft') {
+    <p role="status" i18n>Chỉ bản nháp được chỉnh sửa. Hãy mở chi tiết để xem báo giá.</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="saving() || stale() || uncertain()">
+        <legend i18n>Thông tin báo giá</legend>
+        <app-purchasing-picker
+          kind="supplier"
+          [allowed]="supplierLookup()"
+          [activeOnly]="true"
+          [label]="supplierLabel"
+          [selected]="supplier()"
+          (selectedChange)="setSupplier($event)"
+        />
+        @if (!supplierLookup() && !supplier()) {
+          <p i18n>Cần quyền tra cứu nhà cung cấp để chọn nguồn.</p>
+        }
+        <div class="fields">
+          <mat-form-field appearance="outline"
+            ><mat-label i18n>Hiệu lực đến hết ngày</mat-label
+            ><input matInput type="date" formControlName="validUntil" required
+          /></mat-form-field>
+          <mat-form-field appearance="outline"
+            ><mat-label i18n>Tiền tệ</mat-label><input matInput formControlName="currency" readonly
+          /></mat-form-field>
+          <mat-form-field appearance="outline"
+            ><mat-label i18n>Ghi chú</mat-label
+            ><textarea matInput formControlName="notes" maxlength="1000"></textarea>
+          </mat-form-field>
+        </div>
+        <h2 i18n>Dòng vật phẩm</h2>
+        <p i18n>
+          Có thể lưu bản nháp chưa có dòng. Dòng đã ngừng hoặc đổi đơn vị chỉ được giữ nguyên hoặc
+          bỏ.
+        </p>
+        <div formArrayName="items">
+          @for (line of lines.controls; track line; let index = $index) {
+            <fieldset [formGroupName]="index">
+              <legend i18n>Dòng {{ index + 1 }}</legend>
+              <app-purchasing-picker
+                kind="product"
+                [allowed]="productLookup()"
+                [activeOnly]="true"
+                [label]="productLabel"
+                [selected]="products.get(line) ?? null"
+                (selectedChange)="pickProduct(index, $event)"
+              />
+              <div class="fields">
+                <mat-form-field appearance="outline"
+                  ><mat-label i18n>Số lượng</mat-label
+                  ><input
+                    matInput
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="24"
+                    formControlName="quantity"
+                    required
+                  />
+                  <mat-error i18n>Nhập số dương, tối đa 3 chữ số lẻ.</mat-error></mat-form-field
+                >
+                <mat-form-field appearance="outline"
+                  ><mat-label i18n>Đơn giá</mat-label
+                  ><input
+                    matInput
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="24"
+                    formControlName="unitPrice"
+                    required
+                  />
+                  <mat-error i18n>Nhập số dương, tối đa 4 chữ số lẻ.</mat-error></mat-form-field
+                >
+              </div>
+              <button mat-button type="button" (click)="removeLine(index)" i18n>Bỏ dòng</button>
+            </fieldset>
+          }
+        </div>
+        @if (productLookup()) {
+          <button mat-button type="button" (click)="addLine()" i18n>Thêm dòng vật phẩm</button>
+        }
+      </fieldset>
+      @if (stale()) {
+        <button mat-button type="button" (click)="reload()" [disabled]="loading()" i18n>
+          Tải và so sánh
+        </button>
+        @if (current(); as latest) {
+          <aside>
+            <h2 i18n>Phiên bản hiện tại {{ latest.version }}</h2>
+            <p>
+              {{ latest.supplierName }} · {{ date(latest.validUntil) }} ·
+              {{ labels[latest.status] }}
+            </p>
+            @if (latest.notes) {
+              <p>{{ latest.notes }}</p>
+            }
+            <ul>
+              @for (line of latest.items; track line.id) {
+                <li>
+                  {{ line.productName }} · {{ decimal(line.quantity) }} ·
+                  {{ decimal(line.unitPrice) }}
+                </li>
+              }
+            </ul>
+            <button mat-button type="button" (click)="useCurrent()" i18n>
+              Dùng phiên bản hiện tại và bỏ chỉnh sửa cũ
+            </button>
+          </aside>
+        }
+      } @else {
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (uncertain()) {
+            <ng-container i18n>Thử lại thao tác</ng-container>
+          } @else {
+            <ng-container i18n>Lưu bản nháp</ng-container>
+          }
+        </button>
+      }
+    </form>
+  }
+</section>

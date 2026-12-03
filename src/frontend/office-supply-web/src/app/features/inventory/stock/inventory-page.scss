@@ -1,0 +1,23 @@
+nav,
+.filters,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.filters,
+.pagination {
+  margin-block: 0.75rem;
+}
+nav .active {
+  font-weight: 600;
+}
+.quantity {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+small {
+  display: block;
+}

@@ -1,0 +1,119 @@
+<h2 mat-dialog-title i18n>Tạo kỳ giá mới</h2>
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <p i18n>
+      Hệ thống đóng kỳ trước nếu kỳ đó bao phủ ngày mới. Nếu đơn giá thay đổi, thông báo sẽ được lập
+      lịch theo ngày hiệu lực.
+    </p>
+    <fieldset [disabled]="busy() || uncertain()">
+      <legend i18n>Khóa giá</legend>
+      <app-purchasing-picker
+        kind="supplier"
+        [activeOnly]="true"
+        [label]="supplierLabel"
+        [allowed]="supplierLookup()"
+        [selected]="supplier()"
+        (selectedChange)="pick('supplier', $event)"
+      />
+      <app-purchasing-picker
+        kind="product"
+        [activeOnly]="true"
+        [label]="productLabel"
+        [allowed]="productLookup()"
+        [selected]="product()"
+        (selectedChange)="pick('product', $event)"
+      />
+      <p i18n>Tiền tệ: VND</p>
+      <div class="fields">
+        <mat-form-field appearance="outline"
+          ><mat-label i18n>Ngày hiệu lực</mat-label
+          ><input matInput type="date" formControlName="effectiveFrom" [min]="today" required
+        /></mat-form-field>
+        <mat-form-field appearance="outline"
+          ><mat-label i18n>Đơn giá</mat-label
+          ><input
+            matInput
+            inputmode="decimal"
+            maxlength="24"
+            formControlName="unitPrice"
+            [readonly]="!!source()"
+            required
+          />
+          <mat-error i18n>Nhập số dương, tối đa 4 chữ số lẻ.</mat-error></mat-form-field
+        >
+      </div>
+      @if (canRead() && supplier() && product()) {
+        @if (previewLoading()) {
+          <p role="status" i18n>Đang tra giá tại ngày đề xuất…</p>
+        } @else if (previewError()) {
+          <p role="alert">{{ previewError() }}</p>
+        } @else if (preview(); as row) {
+          <p i18n>
+            Giá hiện áp dụng tại ngày đề xuất: {{ decimal(row.unitPrice) }} VND, từ
+            {{ date(row.effectiveFrom) }}.
+          </p>
+        } @else {
+          <p i18n>Chưa có giá áp dụng tại ngày đề xuất.</p>
+        }
+      }
+      @if (withSource() && supplier() && product()) {
+        @if (source(); as selected) {
+          <p>{{ selected.quote.number }} · {{ selected.item.productCode }}</p>
+          <button mat-button type="button" (click)="clearSource()" i18n>Bỏ nguồn báo giá</button>
+        } @else {
+          <button mat-button type="button" (click)="sourcesOpen.set(!sourcesOpen())" i18n>
+            Chọn báo giá đã chấp nhận
+          </button>
+        }
+        @if (sourcesOpen()) {
+          @if (sourceLoading()) {
+            <p role="status" i18n>Đang tải báo giá nguồn…</p>
+          }
+          @if (sourceError()) {
+            <p role="alert">{{ sourceError() }}</p>
+          }
+          @if (sources(); as page) {
+            @for (quote of page.items; track quote.id) {
+              <button mat-button type="button" (click)="selectSource(quote)">
+                {{ quote.number }} · {{ date(quote.validUntil) }}
+              </button>
+            } @empty {
+              <p i18n>Không có báo giá đã chấp nhận còn hạn cho vật phẩm này.</p>
+            }
+            @if (page.totalCount > page.pageSize) {
+              <button mat-button type="button" [disabled]="page.page <= 1" (click)="move(-1)" i18n>
+                Trang trước
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="page.page * page.pageSize >= page.totalCount"
+                (click)="move(1)"
+                i18n
+              >
+                Trang sau
+              </button>
+            }
+          }
+        }
+      }
+      <mat-form-field appearance="outline" class="reason"
+        ><mat-label i18n>Lý do</mat-label
+        ><textarea matInput formControlName="reason" rows="3" maxlength="1000" required></textarea>
+      </mat-form-field>
+    </fieldset>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="busy()" i18n>Đóng</button>
+    <button mat-flat-button type="submit" [disabled]="busy() || !canManage() || sourceLoading()">
+      @if (uncertain()) {
+        <ng-container i18n>Thử lại thao tác</ng-container>
+      } @else {
+        <ng-container i18n>Lưu kỳ giá</ng-container>
+      }
+    </button>
+  </mat-dialog-actions>
+</form>

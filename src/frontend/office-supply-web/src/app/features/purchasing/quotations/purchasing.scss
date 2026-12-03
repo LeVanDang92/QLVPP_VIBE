@@ -1,0 +1,111 @@
+.page-heading,
+.pagination,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.page-heading h1 {
+  margin: 0;
+}
+.page-heading p {
+  color: var(--ui-muted);
+  margin: 4px 0 0;
+}
+.field {
+  display: grid;
+  gap: 5px;
+}
+.lookups {
+  align-items: start;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  border-bottom: 1px solid var(--ui-line);
+  padding: 11px 13px;
+  text-align: left;
+}
+th {
+  color: #293b54;
+  background: #f2f5fb;
+  white-space: nowrap;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+td small {
+  display: block;
+  color: var(--ui-muted);
+}
+.chip {
+  display: inline-block;
+  background: #edf2fa;
+  border-radius: 20px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.chip[data-state='Accepted'],
+.chip[data-state='Confirmed'],
+.chip[data-state='Received'],
+.chip[data-state='effective'] {
+  background: #dcfce7;
+  color: #166534;
+}
+.chip[data-state='Submitted'],
+.chip[data-state='PartiallyReceived'],
+.chip[data-state='future'] {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.chip[data-state='Rejected'],
+.chip[data-state='Cancelled'] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.pagination {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.actions {
+  margin-block: 12px;
+}
+.details,
+.fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+dt {
+  color: var(--ui-muted);
+}
+dd {
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+fieldset {
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  margin-block: 12px;
+  min-width: 0;
+}
+[role='alert'] {
+  color: #a61b1b;
+}
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

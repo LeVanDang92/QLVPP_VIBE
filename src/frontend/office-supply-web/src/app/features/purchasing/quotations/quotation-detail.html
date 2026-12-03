@@ -1,0 +1,132 @@
+<section aria-labelledby="quotation-title">
+  <a [routerLink]="listRoute" i18n>← Danh sách báo giá</a>
+  <header class="page-heading"><h1 id="quotation-title" i18n>Chi tiết báo giá</h1></header>
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (!canRead()) {
+    <p role="alert" i18n>Bạn không còn quyền xem báo giá.</p>
+  } @else if (loading()) {
+    <p role="status" i18n>Đang tải báo giá…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="refresh()" i18n>Tải lại báo giá</button>
+  } @else if (quote(); as item) {
+    @if (previous(); as original) {
+      <aside role="status" i18n>
+        Trước khi thao tác: {{ labels[original.status] }} ({{ original.version }}). Hiện tại:
+        {{ labels[item.status] }} ({{ item.version }}).
+      </aside>
+    }
+    <h2>
+      {{ item.number }}
+      <span class="chip" [attr.data-state]="item.status">{{ labels[item.status] }}</span>
+    </h2>
+    <dl class="details">
+      <div>
+        <dt i18n>Nhà cung cấp</dt>
+        <dd>{{ item.supplierCode }} · {{ item.supplierName }}</dd>
+      </div>
+      <div>
+        <dt i18n>Hiệu lực đến hết ngày</dt>
+        <dd>{{ date(item.validUntil) }}</dd>
+      </div>
+      <div>
+        <dt i18n>Tiền tệ</dt>
+        <dd>{{ item.currency }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày tạo</dt>
+        <dd>{{ time(item.createdAt) }}</dd>
+      </div>
+      @if (item.updatedAt) {
+        <div>
+          <dt i18n>Cập nhật gần nhất</dt>
+          <dd>{{ time(item.updatedAt) }}</dd>
+        </div>
+      }
+      <div>
+        <dt i18n>Phiên bản</dt>
+        <dd>
+          <code>{{ item.version }}</code>
+        </dd>
+      </div>
+    </dl>
+    @if (item.notes) {
+      <p>{{ item.notes }}</p>
+    }
+    @if (canWrite()) {
+      <div class="actions">
+        @if (item.status === 'Draft') {
+          <a mat-button [routerLink]="[listRoute, item.id, 'edit']" i18n>Sửa bản nháp</a>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="dialogOpen() || !item.lineCount"
+            (click)="openAction(item, 'submit')"
+          >
+            {{ actions.submit }}
+          </button>
+          <button
+            mat-button
+            type="button"
+            [disabled]="dialogOpen()"
+            (click)="openAction(item, 'cancel')"
+          >
+            {{ actions.cancel }}
+          </button>
+        }
+        @if (item.status === 'Submitted') {
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="dialogOpen()"
+            (click)="openAction(item, 'accept')"
+          >
+            {{ actions.accept }}
+          </button>
+          <button
+            mat-button
+            type="button"
+            [disabled]="dialogOpen()"
+            (click)="openAction(item, 'reject')"
+          >
+            {{ actions.reject }}
+          </button>
+        }
+      </div>
+    }
+    @if (item.items.length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" i18n>Vật phẩm</th>
+              <th scope="col" i18n>Đơn vị tính</th>
+              <th scope="col" i18n>Số lượng</th>
+              @if (canSeePrices()) {
+                <th scope="col" i18n>Đơn giá</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of item.items; track line.id) {
+              <tr>
+                <td>
+                  <strong>{{ line.productName }}</strong><small>{{ line.productCode }}</small>
+                </td>
+                <td>{{ line.unitCode }}</td>
+                <td class="amount">{{ decimal(line.quantity) }}</td>
+                @if (canSeePrices()) {
+                  <td class="amount">{{ decimal(line.unitPrice) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p role="status" i18n>Chưa có dòng vật phẩm.</p>
+    }
+  }
+</section>

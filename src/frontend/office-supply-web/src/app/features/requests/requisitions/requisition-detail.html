@@ -1,0 +1,159 @@
+<section class="directory-panel" aria-labelledby="requisition-title">
+  <a mat-button routerLink="/requests/requisitions" i18n>Về danh sách</a>
+  @if (canOpenApprovalQueue()) {
+    <a mat-button routerLink="/requests/requisitions/approval-queue" i18n>Chờ tôi phê duyệt</a>
+  }
+  @if (success()) {
+    <p role="status">{{ success() }}</p>
+  }
+  @if (actionError()) {
+    <p role="alert">{{ actionError() }}</p>
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải yêu cầu…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button (click)="load()" i18n>Thử lại</button>
+  } @else if (item(); as draft) {
+    <h2 id="requisition-title">{{ draft.number }}</h2>
+    @if (canEdit()) {
+      <a mat-button [routerLink]="['/requests/requisitions', draft.id, 'edit']" i18n
+        >Sửa bản nháp</a
+      >
+    }
+    @if (canSubmit()) {
+      <button mat-flat-button type="button" (click)="confirmAction('submit')">
+        @if (resubmission()) {
+          <ng-container i18n>Gửi duyệt lại</ng-container>
+        } @else {
+          <ng-container i18n>Gửi duyệt</ng-container>
+        }
+      </button>
+    }
+    @if (canCorrect()) {
+      <button
+        mat-flat-button
+        type="button"
+        (click)="confirmAction('edit-returned')"
+        [disabled]="!!windowError()"
+        i18n
+      >
+        Chỉnh sửa yêu cầu
+      </button>
+    }
+    @if (waitingForWindow()) {
+      <p role="status">{{ windowError() }}</p>
+    }
+    @if (canCancel()) {
+      <button mat-stroked-button type="button" (click)="confirmAction('cancel')" i18n>
+        Hủy yêu cầu
+      </button>
+    }
+    @if (canDecide()) {
+      @for (decision of decisions; track decision) {
+        <button mat-stroked-button type="button" (click)="confirmAction(decision)">
+          {{ decisionLabels[decision] }}
+        </button>
+      }
+    }
+    <dl class="directory-summary">
+      <div>
+        <dt i18n>Kỳ đặt hàng</dt>
+        <dd>{{ draft.cycleCode }}</dd>
+      </div>
+      @if (cycle(); as currentCycle) {
+        <div>
+          <dt i18n>Hạn gửi theo giờ Việt Nam</dt>
+          <dd>{{ date(currentCycle.deadlineAt) }}</dd>
+        </div>
+      }
+      <div>
+        <dt i18n>Phòng ban</dt>
+        <dd>{{ draft.departmentName }}</dd>
+      </div>
+      <div>
+        <dt i18n>Trạng thái</dt>
+        <dd>{{ labels[draft.status] }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày tạo</dt>
+        <dd>{{ date(draft.createdAt) }}</dd>
+      </div>
+      @if (draft.submittedAt; as submittedAt) {
+        <div>
+          <dt i18n>Thời điểm gửi duyệt (giờ Việt Nam)</dt>
+          <dd>{{ date(submittedAt) }}</dd>
+        </div>
+      }
+      @if (draft.assignedApproverId; as approverId) {
+        <div>
+          <dt i18n>Mã tài khoản người duyệt</dt>
+          <dd>{{ approverId }}</dd>
+        </div>
+      }
+      <div class="directory-summary-wide">
+        <dt i18n>Ghi chú</dt>
+        <dd class="reason">{{ draft.notes || '—' }}</dd>
+      </div>
+      @if (latestReturnReason(); as reason) {
+        <div class="directory-summary-wide">
+          <dt i18n>Lý do trả về</dt>
+          <dd class="reason">{{ reason }}</dd>
+        </div>
+      }
+      @if (cancellationReason(); as reason) {
+        <div class="directory-summary-wide">
+          <dt i18n>Lý do hủy</dt>
+          <dd class="reason">{{ reason }}</dd>
+        </div>
+      }
+    </dl>
+    <div
+      class="table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Vật phẩm yêu cầu"
+      i18n-aria-label
+    >
+      <table class="directory-table">
+        <thead>
+          <tr>
+            <th scope="col" i18n>Vật phẩm</th>
+            <th scope="col" i18n>Đơn vị tính</th>
+            <th scope="col" i18n>Số lượng</th>
+            <th scope="col" i18n>Lý do</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of draft.items; track row.id) {
+            <tr>
+              <td>{{ row.productCode }} · {{ row.productName }}</td>
+              <td>{{ row.unitName }}</td>
+              <td>{{ quantity(row.quantity) }}</td>
+              <td class="reason">{{ row.reason || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (draft.approvalHistory.length) {
+      <section aria-labelledby="approval-history-title">
+        <h3 id="approval-history-title" i18n>Lịch sử phê duyệt</h3>
+        <ol>
+          @for (entry of draft.approvalHistory; track $index) {
+            <li>
+              <p>
+                {{ date(entry.occurredAt) }} · {{ labels[entry.fromStatus] }} →
+                {{ labels[entry.toStatus] }}
+              </p>
+              <p i18n>Mã tài khoản {{ entry.actorId }}</p>
+              @if (entry.reason) {
+                <p class="reason">{{ entry.reason }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  }
+</section>

@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build backend",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "OfficeSupplyManagement.slnx", "-p:RestoreLockedMode=true"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Test backend",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "--solution", "OfficeSupplyManagement.slnx"],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Serve Angular",
+      "type": "npm",
+      "script": "start",
+      "path": "src/frontend/office-supply-web",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "angular",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+): (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Building",
+          "endsPattern": "Local:.*localhost:4200"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+<section class="directory-panel" aria-labelledby="inventory-title">
+  <nav aria-label="Tra cứu tồn kho" i18n-aria-label>
+    <a mat-button routerLink="/account" i18n>Tài khoản</a>
+    <a
+      mat-button
+      routerLink="/inventory/stock-balances"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      i18n
+      >Tồn kho vật phẩm</a
+    >
+    <a
+      mat-button
+      routerLink="/inventory/stock-movements"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      i18n
+      >Lịch sử biến động tồn kho</a
+    >
+  </nav>
+  <h2 id="inventory-title">
+    @if (view === 'balance') {
+      <ng-container i18n>Tồn kho vật phẩm</ng-container>
+    } @else {
+      <ng-container i18n>Lịch sử biến động tồn kho</ng-container>
+    }
+  </h2>
+  <div class="directory-filters">
+    @if (view === 'balance') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Tìm theo mã hoặc tên vật phẩm</mat-label>
+        <input matInput type="search" maxlength="100" [formControl]="search" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Sắp xếp</mat-label>
+        <mat-select value="code" (selectionChange)="filter({ sort: $event.value })">
+          <mat-option value="code" i18n>Mã vật phẩm tăng dần</mat-option>
+          <mat-option value="-code" i18n>Mã vật phẩm giảm dần</mat-option>
+        </mat-select>
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Loại biến động</mat-label>
+        <mat-select
+          value=""
+          (selectionChange)="filter({ movementType: $event.value || undefined })"
+        >
+          <mat-option value="" i18n>Tất cả</mat-option>
+          @for (type of movementTypes; track type) {
+            <mat-option [value]="type">{{ movementLabels[type] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Từ ngày (giờ Việt Nam)</mat-label>
+        <input #from matInput type="date" (change)="filter({ from: from.value })" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Đến trước ngày (giờ Việt Nam)</mat-label>
+        <input #to matInput type="date" (change)="filter({ to: to.value })" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Sắp xếp</mat-label>
+        <mat-select value="-occurredAt" (selectionChange)="filter({ sort: $event.value })">
+          <mat-option value="-occurredAt" i18n>Mới nhất trước</mat-option>
+          <mat-option value="occurredAt" i18n>Cũ nhất trước</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+  <div class="filters">
+    <button
+      mat-stroked-button
+      type="button"
+      [attr.aria-expanded]="choosing() === 'warehouse'"
+      (click)="choosing.set(choosing() === 'warehouse' ? null : 'warehouse')"
+      i18n
+    >
+      Chọn kho
+    </button>
+    @if (selectedWarehouse(); as selected) {
+      <span>{{ selected.code }} · {{ selected.name }}</span>
+      <button mat-button type="button" (click)="pickWarehouse(null)" i18n>Bỏ lọc kho</button>
+    }
+    <button
+      mat-stroked-button
+      type="button"
+      [attr.aria-expanded]="choosing() === 'product'"
+      (click)="choosing.set(choosing() === 'product' ? null : 'product')"
+      i18n
+    >
+      Chọn vật phẩm
+    </button>
+    @if (selectedProduct(); as selected) {
+      <span>{{ selected.code }} · {{ selected.name }}</span>
+      <button mat-button type="button" (click)="pickProduct(null)" i18n>Bỏ lọc vật phẩm</button>
+    }
+    <button mat-button type="button" (click)="page(0)" [disabled]="loading()" i18n>Tải lại</button>
+  </div>
+  @if (choosing() === 'warehouse') {
+    <app-inventory-picker
+      kind="warehouse"
+      [view]="view"
+      [label]="warehouseSearchLabel"
+      (picked)="pickWarehouse($event)"
+    />
+  } @else if (choosing() === 'product') {
+    <app-inventory-picker
+      kind="product"
+      [view]="view"
+      [warehouseId]="selectedWarehouse()?.id"
+      [label]="productSearchLabel"
+      (picked)="pickProduct($event)"
+    />
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải dữ liệu tồn kho…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="page(0)" i18n>Thử lại</button>
+  } @else if (result(); as data) {
+    @if (!data.items.length) {
+      <p role="status" i18n>Không có dữ liệu tồn kho phù hợp.</p>
+    } @else {
+      <div class="directory-table">
+        <table>
+          <thead>
+            <tr>
+              @if (view === 'movement') {
+                <th scope="col" i18n>Thời điểm (giờ Việt Nam)</th>
+              }
+              <th scope="col" i18n>Kho</th>
+              <th scope="col" i18n>Vật phẩm</th>
+              <th scope="col" i18n>Đơn vị cơ sở hiện tại</th>
+              @if (view === 'balance') {
+                <th scope="col" class="quantity" i18n>Tồn thực tế</th>
+                <th scope="col" class="quantity" i18n>Đã giữ</th>
+                <th scope="col" class="quantity" i18n>Khả dụng</th>
+              } @else {
+                <th scope="col" i18n>Loại biến động</th>
+                <th scope="col" class="quantity" i18n>Số lượng biến động</th>
+                <th scope="col" i18n>Loại chứng từ nguồn</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.items; track rowKey(row)) {
+              <tr>
+                @if (!isBalance(row)) {
+                  <td>
+                    <time [attr.datetime]="row.occurredAt">{{ date(row.occurredAt) }}</time>
+                  </td>
+                }
+                <td>
+                  {{ row.item.warehouseCode }} · {{ row.item.warehouseName }}
+                  @if (!row.item.warehouseActive) {
+                    <small i18n>Đã ngừng</small>
+                  }
+                </td>
+                <td>
+                  {{ row.item.productCode }} · {{ row.item.productName }}
+                  @if (!row.item.productActive) {
+                    <small i18n>Đã ngừng</small>
+                  }
+                </td>
+                <td>{{ row.item.unitCode }} · {{ row.item.unitName }}</td>
+                @if (isBalance(row)) {
+                  <td class="quantity">{{ quantity(row.onHand) }}</td>
+                  <td class="quantity">{{ quantity(row.reserved) }}</td>
+                  <td class="quantity">{{ quantity(row.available) }}</td>
+                } @else {
+                  <td>{{ movementLabels[row.movementType] }}</td>
+                  <td class="quantity">{{ quantity(row.quantityDelta) }}</td>
+                  <td>
+                    {{ sourceLabels[row.sourceType] }}
+                    @if (row.reversesMovementId; as original) {
+                      <small i18n>Bút toán gốc {{ original }}</small>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="pagination">
+      <button mat-button type="button" [disabled]="data.page <= 1" (click)="page(-1)" i18n>
+        Trang trước
+      </button>
+      <span aria-live="polite" i18n
+        >Trang {{ data.page }} / {{ pageCount() }} · {{ data.totalCount }} kết quả</span
+      >
+      <button mat-button type="button" [disabled]="data.page >= pageCount()" (click)="page(1)" i18n>
+        Trang sau
+      </button>
+    </div>
+  }
+</section>

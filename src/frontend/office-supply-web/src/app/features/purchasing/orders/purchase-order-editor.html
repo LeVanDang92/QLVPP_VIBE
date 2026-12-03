@@ -1,0 +1,287 @@
+<section class="directory-panel">
+  <nav>
+    @if (mayViewSaved()) {
+      <a mat-button routerLink="/purchasing/purchase-orders" i18n>Đơn mua hàng</a>
+    }
+    @if (canPickDemand()) {
+      <a mat-button routerLink="/purchasing/consolidation" i18n>Tổng hợp nhu cầu</a>
+    }
+  </nav>
+  <header class="page-heading">
+    @if (id) {
+      <h1 i18n>Sửa đơn mua {{ saved()?.number }}</h1>
+    } @else {
+      <h1 i18n>Lập đơn mua</h1>
+    }
+  </header>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải dữ liệu đơn mua…</p>
+  }
+  @if (verifying()) {
+    <p role="status" i18n>Đang kiểm tra phần còn thiếu…</p>
+  }
+  @if (permitted() && !loading() && !id && !warehouse()) {
+    <button mat-button type="button" (click)="retryLoad()" i18n>Thử tải lại kho</button>
+  }
+  @if (permitted() && !loading() && id && !saved()) {
+    <button mat-button type="button" (click)="retryLoad()" i18n>Thử tải lại đơn</button>
+  }
+  @if (permitted() && !loading() && saved() && saved()?.status !== 'Draft') {
+    <p role="status" i18n>Phiên bản hiện tại không còn là nháp.</p>
+    <a mat-button [routerLink]="[orderDialogPath, id]" i18n>Xem chi tiết hiện tại</a>
+  }
+  @if (stale()) {
+    <section class="review">
+      <h2 i18n>So sánh với bản đang lưu</h2>
+      <p i18n>Các thay đổi đã nhập vẫn nằm bên dưới. Nạp bản mới sẽ bỏ các thay đổi này.</p>
+      @if (comparison(); as latest) {
+        <dl class="details">
+          <div>
+            <dt i18n>Phiên bản đang sửa</dt>
+            <dd>{{ saved()?.version }}</dd>
+          </div>
+          <div>
+            <dt i18n>Phiên bản đang lưu</dt>
+            <dd>{{ latest.version }}</dd>
+          </div>
+          <div>
+            <dt i18n>Ngày dự kiến đang lưu</dt>
+            <dd>{{ latest.expectedDate ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt i18n>Ghi chú đang lưu</dt>
+            <dd>{{ latest.notes ?? '—' }}</dd>
+          </div>
+        </dl>
+        @for (item of latest.items; track item.id) {
+          <p>{{ item.productId }} · {{ display(item.quantity) }}</p>
+        }
+        <button mat-stroked-button type="button" (click)="useLatest()" i18n>
+          Nạp bản mới và bỏ thay đổi
+        </button>
+      } @else {
+        <button
+          mat-button
+          type="button"
+          [disabled]="comparisonLoading()"
+          (click)="loadComparison()"
+          i18n
+        >
+          Tải phiên bản đang lưu
+        </button>
+      }
+    </section>
+  }
+  @if (permitted() && !loading() && (!id || saved()?.status === 'Draft')) {
+    <p i18n>
+      Kho nhận
+      <strong>{{
+        warehouse()?.name ?? labels().get(saved()?.warehouseId ?? '') ?? saved()?.warehouseId ?? '—'
+      }}</strong>
+      · Tiền tệ
+      <strong>VND</strong>
+    </p>
+    @if (canPickDemand() && !locked() && !stale()) {
+      <div class="actions">
+        <app-purchase-demand-picker (picked)="addDemand($event)" (denied)="accessError($event)" />
+        <button
+          mat-button
+          type="button"
+          [disabled]="verifying() || !rows().length"
+          (click)="refreshDemand()"
+          i18n
+        >
+          Kiểm tra lại nhu cầu
+        </button>
+        @if (!id) {
+          <button mat-stroked-button type="button" (click)="addGroup()" i18n>
+            Thêm nhóm nhà cung cấp
+          </button>
+        }
+      </div>
+    }
+    <form (submit)="$event.preventDefault(); submit()">
+      <fieldset [disabled]="locked() || stale()">
+        @if (rows().length) {
+          <div class="table-wrap">
+            <table aria-label="Dòng được phân bổ" i18n-aria-label>
+              <thead>
+                <tr>
+                  <th scope="col" i18n>Nhu cầu / phòng ban</th>
+                  <th scope="col" i18n>Vật phẩm</th>
+                  <th scope="col" i18n>Còn thiếu</th>
+                  <th scope="col" i18n>Số lượng phân bổ</th>
+                  @if (!id) {
+                    <th scope="col" i18n>Nhóm mua</th>
+                  }
+                  <th scope="col" i18n>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id) {
+                  <tr>
+                    <td>
+                      @if (row.demand; as demand) {
+                        <strong>{{ demand.requisitionNumber }}</strong><small>{{
+                          demand.department.name
+                        }}</small>
+                      } @else {
+                        <code>{{ row.id }}</code>
+                      }
+                      @if (!row.available) {
+                        <small role="alert" i18n>Dòng không còn đủ điều kiện.</small>
+                      }
+                    </td>
+                    <td>
+                      {{ productName(row.productId, row.demand) }}
+                      {{ row.demand?.unitOfMeasure?.code }}
+                    </td>
+                    <td>{{ display(row.demand?.shortage) }}</td>
+                    <td>
+                      @if (isSavedGroup(row.form.controls.group.value)) {
+                        {{ display(row.form.controls.amount.value) }}
+                      } @else {
+                        <mat-form-field appearance="outline">
+                          <mat-label i18n>Lượng phân bổ</mat-label>
+                          <input
+                            matInput
+                            inputmode="decimal"
+                            [formControl]="row.form.controls.amount"
+                          />
+                        </mat-form-field>
+                        @if (row.form.controls.amount.touched && !validRow(row)) {
+                          <small role="alert" i18n
+                            >Nhập lượng dương tối đa ba số lẻ trong phần còn thiếu.</small
+                          >
+                        }
+                      }
+                    </td>
+                    @if (!id) {
+                      <td>
+                        @if (isSavedGroup(row.form.controls.group.value)) {
+                          {{ groupName(row.form.controls.group.value) }}
+                        } @else {
+                          <select
+                            [formControl]="row.form.controls.group"
+                            aria-label="Nhóm mua của dòng"
+                            i18n-aria-label
+                          >
+                            @for (group of groups(); track group.id) {
+                              @if (group.outcome?.kind !== 'saved') {
+                                <option [ngValue]="group.id">
+                                  {{ group.supplier?.name ?? groupName(group.id) }}
+                                </option>
+                              }
+                            }
+                          </select>
+                        }
+                      </td>
+                    }
+                    <td>
+                      @if (!isSavedGroup(row.form.controls.group.value)) {
+                        <button mat-button type="button" (click)="remove(row)" i18n>Bỏ dòng</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p role="status" i18n>Chưa có dòng nhu cầu. Chọn các dòng còn thiếu để lập đơn mua.</p>
+        }
+        @for (group of groups(); track group.id) {
+          <section class="group-panel">
+            <h2>{{ groupName(group.id) }}</h2>
+            @if (group.outcome?.kind === 'saved') {
+              <p role="status" i18n>Đã lưu đơn nháp {{ group.outcome?.number }}.</p>
+              @if (mayViewSaved()) {
+                <a mat-button [routerLink]="[orderDialogPath, group.outcome?.id]" i18n
+                  >Mở đơn đã lưu</a
+                >
+              }
+            } @else {
+              @if (group.outcome; as outcome) {
+                <p role="alert">{{ outcome.message }}</p>
+              }
+              <app-purchasing-picker
+                kind="supplier"
+                label="Nhà cung cấp"
+                i18n-label
+                [activeOnly]="true"
+                [allowed]="!id && supplierAllowed() && !locked() && !stale()"
+                [clearable]="!id && !locked() && !stale()"
+                [selected]="
+                  id && group.supplier
+                    ? {
+                        id: group.supplier.id,
+                        code: group.supplier.code,
+                        name: labels().get(group.supplier.id) ?? group.supplier.name,
+                      }
+                    : group.supplier
+                "
+                (selectedChange)="selectSupplier(group, $event)"
+              />
+              <div class="fields">
+                <mat-form-field appearance="outline">
+                  <mat-label i18n>Ngày dự kiến</mat-label
+                  ><input
+                    matInput
+                    type="date"
+                    [formControl]="group.expectedDate"
+                    (input)="dirty.set(true)"
+                  />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label i18n>Ghi chú</mat-label
+                  ><textarea
+                    matInput
+                    maxlength="1000"
+                    [formControl]="group.notes"
+                    (input)="dirty.set(true)"
+                  ></textarea>
+                </mat-form-field>
+              </div>
+              @for (line of plans().get(group.id); track line.productId) {
+                <div class="product-line">
+                  <h3>{{ line.label }}</h3>
+                  <p i18n>
+                    Lượng đặt và đã phân bổ {{ formattedQuantity(line.amount) }} · Chưa phân bổ
+                    0,000
+                  </p>
+                  @if (line.incompatible) {
+                    <p role="alert" i18n>Các dòng của vật phẩm có đơn vị không tương thích.</p>
+                  }
+                  <app-purchase-order-source
+                    [supplierId]="group.supplier?.id ?? ''"
+                    [productId]="line.productId"
+                    [unitId]="line.unitId"
+                    [selected]="source(group.id, line.productId)"
+                    [disabled]="locked() || stale() || !group.supplier"
+                    (picked)="setSource(group.id, line.productId, $event)"
+                    (accessLost)="accessError($event)"
+                  />
+                </div>
+              }
+            }
+          </section>
+        }
+      </fieldset>
+      <p i18n>Máy chủ sẽ kiểm lại nhu cầu và giá khi lưu. Lưu nháp chưa tính lượng đang mua.</p>
+      <button
+        mat-flat-button
+        type="submit"
+        [disabled]="!editing() || busy() || verifying() || demandCheckFailed() || !rows().length"
+        i18n
+      >
+        Lưu nháp
+      </button>
+    </form>
+  }
+</section>

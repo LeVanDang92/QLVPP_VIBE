@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>OfficeSupply.Api-9baf8c1a-ae8f-4635-b9ee-c24ee467f9bb</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OfficeSupply.Application/OfficeSupply.Application.csproj" />
+    <ProjectReference Include="../OfficeSupply.Contracts/OfficeSupply.Contracts.csproj" />
+    <ProjectReference Include="../OfficeSupply.Persistence/OfficeSupply.Persistence.csproj" />
+    <ProjectReference Include="../OfficeSupply.Infrastructure/OfficeSupply.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+</Project>

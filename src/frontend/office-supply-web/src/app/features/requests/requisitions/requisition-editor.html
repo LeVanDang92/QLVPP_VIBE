@@ -1,0 +1,132 @@
+<section class="directory-panel" aria-labelledby="draft-title">
+  <a mat-button routerLink="/requests/requisitions" i18n>Về danh sách</a>
+  @if (id) {
+    <h2 id="draft-title" i18n>Sửa bản nháp yêu cầu</h2>
+  } @else {
+    <h2 id="draft-title" i18n>Tạo yêu cầu</h2>
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải…</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (!loading() && !stale() && error() && ((id && !draft()) || (!id && !department()))) {
+    <button mat-button type="button" (click)="load()" i18n>Thử lại</button>
+  }
+  @if (id && draft() && !canEdit()) {
+    <p i18n>Bản nháp hiện không đủ điều kiện chỉnh sửa.</p>
+  } @else if (!loading() && (!id || draft())) {
+    <dl>
+      <dt i18n>Số yêu cầu</dt>
+      <dd>
+        @if (draft(); as saved) {
+          {{ saved.number }}
+        } @else {
+          <span i18n>Tự cấp khi lưu bản nháp</span>
+        }
+      </dd>
+      <dt i18n>Phòng ban</dt>
+      <dd>{{ department() || '—' }}</dd>
+      <dt i18n>Kỳ đặt hàng</dt>
+      <dd>
+        @if (heldCycle(); as cycle) {
+          {{ cycle.code }} · {{ format(cycle.deadlineAt) }}
+        } @else {
+          @if (selectedCycle(); as cycle) {
+            <span>{{ cycle.code }} · {{ cycle.detail }}</span>
+          }
+          <button mat-button type="button" (click)="selectingCycle.set(!selectingCycle())" i18n>
+            Chọn kỳ đặt hàng
+          </button>
+        }
+      </dd>
+    </dl>
+    @if (selectingCycle()) {
+      <app-requisition-picker
+        kind="cycle"
+        [eligibleCycles]="true"
+        [label]="cycleSearchLabel"
+        (chosen)="chooseCycle($event)"
+      />
+    }
+    <form class="fields" [formGroup]="form" (ngSubmit)="save()">
+      <mat-form-field
+        ><mat-label i18n>Ghi chú</mat-label
+        ><textarea matInput formControlName="notes" maxlength="1000"></textarea>
+      </mat-form-field>
+      <div>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="selectingProduct.set(!selectingProduct())"
+          [disabled]="busy()"
+          i18n
+        >
+          Thêm vật phẩm
+        </button>
+      </div>
+      @if (selectingProduct()) {
+        <app-requisition-picker
+          kind="product"
+          [label]="productSearchLabel"
+          (chosen)="add($event)"
+        />
+      }
+      <div class="fields" formArrayName="items">
+        @for (row of lines.controls; track row; let index = $index) {
+          <fieldset [formGroupName]="index">
+            <legend>{{ row.controls.productLabel.value }} · {{ row.controls.unit.value }}</legend>
+            @if (row.controls.locked.value) {
+              <p i18n>Vật phẩm hoặc đơn vị đã thay đổi. Dòng này chỉ có thể giữ nguyên hoặc xóa.</p>
+            }
+            <div class="line-controls">
+              <mat-form-field
+                ><mat-label i18n>Số lượng</mat-label
+                ><input matInput formControlName="quantity" inputmode="decimal" maxlength="64"
+              /></mat-form-field>
+              <mat-form-field
+                ><mat-label i18n>Lý do</mat-label
+                ><textarea matInput formControlName="reason" maxlength="1000"></textarea>
+              </mat-form-field>
+              <button mat-button type="button" (click)="remove(index)" [disabled]="busy()" i18n>
+                Xóa dòng
+              </button>
+            </div>
+          </fieldset>
+        } @empty {
+          <p i18n>Chưa có vật phẩm.</p>
+        }
+      </div>
+      <p i18n>Các dòng cùng vật phẩm được máy chủ gộp khi lưu.</p>
+      <div>
+        <button mat-flat-button type="submit" [disabled]="busy() || stale() || !department()" i18n>
+          Lưu bản nháp
+        </button>
+      </div>
+    </form>
+  }
+  @if (stale()) {
+    <button mat-button type="button" (click)="load(true)" [disabled]="loading()" i18n>
+      Đối chiếu phiên bản mới
+    </button>
+  }
+  @if (latest(); as current) {
+    <section aria-label="Phiên bản trên máy chủ" i18n-aria-label>
+      <h3 i18n>Phiên bản trên máy chủ</h3>
+      <p>{{ labels[current.status] }} · {{ current.notes || '—' }}</p>
+      <ul>
+        @for (row of current.items; track row.id) {
+          <li>
+            {{ row.productCode }} · {{ row.quantity }} {{ row.unitName }} · {{ row.reason || '—' }}
+          </li>
+        }
+      </ul>
+      @if (current.status === 'Draft') {
+        <button mat-stroked-button type="button" (click)="useLatest()" i18n>
+          Dùng phiên bản mới và giữ nội dung đang nhập
+        </button>
+      }
+    </section>
+  }
+</section>

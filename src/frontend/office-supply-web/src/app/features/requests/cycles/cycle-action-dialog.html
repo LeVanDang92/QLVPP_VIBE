@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>{{ title }} · {{ cycle().code }}</h2>
+<form (submit)="$event.preventDefault(); save()">
+  <mat-dialog-content>
+    <p i18n>Hạn hiện tại (giờ Việt Nam): {{ format(cycle().deadlineAt) }}</p>
+    @if (action === 'open') {
+      <p i18n>Kỳ mở sẽ cho phép gửi yêu cầu trước hạn.</p>
+    }
+    @if (action === 'close') {
+      <p i18n>Đóng kỳ sẽ ngăn gửi yêu cầu mới. Các yêu cầu đã gửi vẫn được xem xét.</p>
+    }
+    @if (needsDeadline) {
+      <mat-form-field
+        ><mat-label i18n>Ngày hạn mới (giờ Việt Nam)</mat-label
+        ><input matInput type="date" [formControl]="date" required
+      /></mat-form-field>
+      <mat-form-field
+        ><mat-label i18n>Giờ hạn mới (giờ Việt Nam)</mat-label
+        ><input matInput [formControl]="time" maxlength="16" placeholder="17:00:00" required
+      /></mat-form-field>
+    }
+    @if (action !== 'open') {
+      <mat-form-field
+        ><mat-label i18n>Lý do</mat-label
+        ><textarea
+          matInput
+          [formControl]="reason"
+          maxlength="1000"
+          [required]="needsDeadline"
+        ></textarea>
+      </mat-form-field>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (stale()) {
+      <button mat-button type="button" (click)="compare()" [disabled]="busy()" i18n>
+        Đối chiếu phiên bản mới
+      </button>
+    }
+    @if (latest(); as current) {
+      <p i18n>
+        Phiên bản trên máy chủ: {{ labels[current.status] }} · {{ format(current.deadlineAt) }}
+      </p>
+      @if (current.status === cycle().status) {
+        <button mat-button type="button" (click)="useLatest()" i18n>
+          Dùng phiên bản mới và giữ nội dung đang nhập
+        </button>
+      } @else {
+        <p i18n>Kỳ đã đổi trạng thái. Đóng hộp thoại và tải lại chi tiết.</p>
+      }
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="busy()" i18n>Hủy</button>
+    <button mat-flat-button type="submit" [disabled]="busy() || stale()" i18n>Xác nhận</button>
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,174 @@
+<section aria-labelledby="supplier-title">
+  <a mat-button routerLink="/suppliers" i18n>Về danh sách</a>
+  <h2 id="supplier-title">{{ title }}</h2>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải nhà cung cấp…</p>
+  }
+  @if (error()) {
+    <p role="alert" class="auth-error">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+
+  @if (!loading() && (isNew || entry())) {
+    @if (editing) {
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mã nhà cung cấp</mat-label>
+          <input matInput formControlName="code" required maxlength="50" />
+          @if (form.controls.code.hasError('required')) {
+            <mat-error i18n>Nhập mã nhà cung cấp.</mat-error>
+          }
+          @if (form.controls.code.hasError('maxlength')) {
+            <mat-error i18n>Mã tối đa 50 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Tên nhà cung cấp</mat-label>
+          <input matInput formControlName="name" required maxlength="200" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error i18n>Nhập tên nhà cung cấp.</mat-error>
+          }
+          @if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n>Tên tối đa 200 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Email</mat-label>
+          <input
+            matInput
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            maxlength="256"
+            (blur)="trimEmail()"
+          />
+          @if (form.controls.email.hasError('email')) {
+            <mat-error i18n>Nhập địa chỉ email hợp lệ.</mat-error>
+          }
+          @if (form.controls.email.hasError('maxlength')) {
+            <mat-error i18n>Email tối đa 256 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Số điện thoại</mat-label>
+          <input matInput type="tel" autocomplete="tel" formControlName="phone" maxlength="32" />
+          @if (form.controls.phone.hasError('maxlength')) {
+            <mat-error i18n>Số điện thoại tối đa 32 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Địa chỉ</mat-label>
+          <textarea
+            matInput
+            rows="3"
+            autocomplete="street-address"
+            formControlName="address"
+            maxlength="1000"
+          ></textarea>
+          @if (form.controls.address.hasError('maxlength')) {
+            <mat-error i18n>Địa chỉ tối đa 1.000 ký tự.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy() || stale() || !canManage()" i18n>
+          Lưu nhà cung cấp
+        </button>
+      </form>
+    }
+
+    @if (entry(); as item) {
+      @if (!editing) {
+        <dl>
+          <dt i18n>Mã nhà cung cấp</dt>
+          <dd>{{ item.code }}</dd>
+          <dt i18n>Tên nhà cung cấp</dt>
+          <dd>{{ item.name }}</dd>
+          <dt i18n>Email</dt>
+          <dd>{{ item.email ?? '—' }}</dd>
+          <dt i18n>Số điện thoại</dt>
+          <dd>{{ item.phone ?? '—' }}</dd>
+          <dt i18n>Địa chỉ</dt>
+          <dd>{{ item.address ?? '—' }}</dd>
+        </dl>
+      }
+      <p>
+        @if (item.isActive) {
+          <span i18n>Hoạt động</span>
+        } @else {
+          <span i18n>Ngừng hoạt động</span>
+        }
+      </p>
+      @if (canManage()) {
+        <div class="actions">
+          @if (!editing) {
+            <a mat-button [routerLink]="['/suppliers', item.id, 'edit']" i18n
+              >Chỉnh sửa nhà cung cấp</a
+            >
+          }
+          @if (item.isActive) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="busy() || stale()"
+              (click)="confirmDeactivate()"
+              i18n
+            >
+              Ngừng hoạt động
+            </button>
+          }
+        </div>
+      }
+    }
+  } @else if (!loading() && error()) {
+    <button mat-button type="button" (click)="load()" i18n>Thử lại</button>
+  }
+
+  @if (stale()) {
+    <button mat-stroked-button type="button" (click)="compare()" [disabled]="busy()" i18n>
+      Tải phiên bản mới
+    </button>
+    @if (newer(); as latest) {
+      <dl>
+        <dt i18n>Phiên bản đã mở</dt>
+        @if (entry(); as original) {
+          <dd>{{ original.code }} · {{ original.name }}</dd>
+          <dd>
+            {{ original.email ?? '—' }} · {{ original.phone ?? '—' }} ·
+            {{ original.address ?? '—' }}
+          </dd>
+        }
+        <dt i18n>Phiên bản hiện tại</dt>
+        <dd>
+          {{ latest.code }} · {{ latest.name }}
+          @if (!latest.isActive) {
+            <span i18n>(Ngừng hoạt động)</span>
+          }
+        </dd>
+        <dd>{{ latest.email ?? '—' }} · {{ latest.phone ?? '—' }} · {{ latest.address ?? '—' }}</dd>
+      </dl>
+      <div class="actions">
+        <button mat-button type="button" (click)="useLatest(false)" i18n>
+          Dùng dữ liệu mới nhất
+        </button>
+        @if (editing) {
+          <button mat-button type="button" (click)="useLatest(true)" i18n>
+            Giữ nội dung đang nhập
+          </button>
+        }
+      </div>
+    }
+  }
+</section>
+
+<ng-template #confirm>
+  <h2 mat-dialog-title id="deactivate-title" i18n>Ngừng hoạt động nhà cung cấp</h2>
+  <mat-dialog-content i18n
+    >Nhà cung cấp {{ entry()?.name }} sẽ chuyển sang trạng thái ngừng hoạt động và vẫn được lưu
+    trong hệ thống.</mat-dialog-content
+  >
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false" i18n>Hủy</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true" i18n>Xác nhận</button>
+  </mat-dialog-actions>
+</ng-template>

@@ -1,0 +1,135 @@
+<section aria-labelledby="warehouses-title">
+  <a mat-button routerLink="/account" i18n>Tài khoản</a>
+  <h2 id="warehouses-title" i18n>Kho</h2>
+  @if (canManage()) {
+    <a mat-flat-button routerLink="new" i18n>Thêm kho</a>
+  }
+  @if (notice()) {
+    <p role="status" i18n>Đã lưu kho.</p>
+  }
+  <div class="directory-filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Tìm kiếm</mat-label>
+      <input matInput [formControl]="search" maxlength="100" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Trạng thái</mat-label>
+      <mat-select value="all" (selectionChange)="filter($event.value)">
+        <mat-option value="all" i18n>Tất cả</mat-option>
+        <mat-option value="active" i18n>Hoạt động</mat-option>
+        <mat-option value="inactive" i18n>Ngừng hoạt động</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Loại kho</mat-label>
+      <mat-select value="all" (selectionChange)="filterKind($event.value)">
+        <mat-option value="all" i18n>Tất cả</mat-option>
+        <mat-option value="central" i18n>Kho trung tâm</mat-option>
+        <mat-option value="departmental" i18n>Kho phòng ban</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n>Sắp xếp</mat-label>
+      <mat-select value="code" (selectionChange)="sort($event.value)">
+        <mat-option value="code" i18n>Mã tăng dần</mat-option>
+        <mat-option value="-code" i18n>Mã giảm dần</mat-option>
+        <mat-option value="name" i18n>Tên tăng dần</mat-option>
+        <mat-option value="-name" i18n>Tên giảm dần</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+  @if (canManage()) {
+    <button
+      mat-button
+      type="button"
+      (click)="choosingDepartment.set(!choosingDepartment())"
+      [attr.aria-expanded]="choosingDepartment()"
+      i18n
+    >
+      Lọc theo phòng ban
+    </button>
+  }
+  @if (departmentFilter(); as department) {
+    <span i18n>Phòng ban đang lọc · {{ department.name }}</span>
+    <button mat-button type="button" (click)="filterDepartment()" i18n>Bỏ lọc phòng ban</button>
+  }
+  @if (choosingDepartment()) {
+    <app-warehouse-department-picker (picked)="filterDepartment($event.id, $event.name)" />
+  }
+  @if (loading()) {
+    <p role="status" i18n>Đang tải kho…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="retry()" i18n>Thử lại</button>
+  } @else if (result(); as data) {
+    @if (data.items.length) {
+      <div class="directory-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" i18n>Mã kho</th>
+              <th scope="col" i18n>Tên kho</th>
+              <th scope="col" i18n>Loại kho</th>
+              <th scope="col" i18n>Phòng ban</th>
+              <th scope="col" i18n>Trạng thái</th>
+              <th scope="col" i18n>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of data.items; track entry.id) {
+              <tr>
+                <td>{{ entry.code }}</td>
+                <td>{{ entry.name }}</td>
+                <td>
+                  @if (entry.departmentId) {
+                    <span i18n>Kho phòng ban</span>
+                  } @else {
+                    <span i18n>Kho trung tâm</span>
+                  }
+                </td>
+                <td>
+                  @if (entry.departmentId && entry.departmentName) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="filterDepartment(entry.departmentId, entry.departmentName)"
+                    >
+                      {{ entry.departmentName }}
+                    </button>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @if (entry.isActive) {
+                    <span i18n>Hoạt động</span>
+                  } @else {
+                    <span i18n>Ngừng hoạt động</span>
+                  }
+                </td>
+                <td>
+                  <a mat-button [routerLink]="[entry.id]" i18n>Xem</a>
+                  @if (canEdit(entry.departmentId)) {
+                    <a mat-button [routerLink]="[entry.id, 'edit']" i18n>Sửa</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p role="status" i18n>Không có kho phù hợp.</p>
+    }
+    <div class="pagination">
+      <button mat-button type="button" [disabled]="data.page <= 1" (click)="page(-1)" i18n>
+        Trang trước
+      </button>
+      <span i18n>Trang {{ data.page }} / {{ pageCount() }}</span>
+      <button mat-button type="button" [disabled]="data.page >= pageCount()" (click)="page(1)" i18n>
+        Trang sau
+      </button>
+    </div>
+  }
+</section>
+<router-outlet />

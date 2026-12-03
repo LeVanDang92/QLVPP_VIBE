@@ -1,0 +1,48 @@
+<section class="directory-panel" aria-labelledby="cycle-title">
+  <a mat-button routerLink="/requests/cycles" i18n>Về danh sách</a>
+  <h2 id="cycle-title" i18n>Chi tiết kỳ đặt hàng</h2>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải kỳ đặt hàng…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="load()" i18n>Thử lại</button>
+  } @else if (item(); as cycle) {
+    @if (canManage() && cycle.status === 'Draft') {
+      <a mat-button [routerLink]="['/requests/cycles', cycle.id, 'edit']" i18n>Sửa bản nháp</a>
+    }
+    @for (action of actions(); track action) {
+      <button mat-stroked-button type="button" (click)="act(action)">
+        {{ actionLabels[action] }}
+      </button>
+    }
+    <button mat-button type="button" (click)="load()" i18n>Tải lại</button>
+    <dl class="directory-summary">
+      <div>
+        <dt i18n>Mã kỳ</dt>
+        <dd>{{ cycle.code }}</dd>
+      </div>
+      <div>
+        <dt i18n>Trạng thái</dt>
+        <dd>{{ labels[cycle.status] }}</dd>
+      </div>
+      <div>
+        <dt i18n>Hạn gửi yêu cầu (giờ Việt Nam)</dt>
+        <dd>{{ format(cycle.deadlineAt) }}</dd>
+      </div>
+      <div>
+        <dt i18n>Ngày tạo</dt>
+        <dd>{{ format(cycle.createdAt) }}</dd>
+      </div>
+      <div>
+        <dt i18n>Cập nhật</dt>
+        <dd>{{ cycle.updatedAt ? format(cycle.updatedAt) : '—' }}</dd>
+      </div>
+      @if (cycle.reopenedReason) {
+        <div class="directory-summary-wide">
+          <dt i18n>Lý do mở lại gần nhất</dt>
+          <dd>{{ cycle.reopenedReason }}</dd>
+        </div>
+      }
+    </dl>
+  }
+</section>

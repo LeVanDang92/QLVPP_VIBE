@@ -1,0 +1,236 @@
+<section aria-labelledby="admin-editor-title">
+  <a mat-button [routerLink]="['/administration', directory]" i18n>Về danh sách</a>
+  <h2 id="admin-editor-title">
+    @if (managers) {
+      <ng-container i18n>Phân công trưởng phòng</ng-container>
+    } @else {
+      {{ label }}
+    }
+  </h2>
+  @if (loading()) {
+    <p role="status" i18n>Đang tải dữ liệu…</p>
+  }
+  @if (error()) {
+    <p role="alert" class="auth-error">{{ error() }}</p>
+    @if (stale()) {
+      <button mat-button type="button" (click)="refreshDetail()" i18n>
+        Tải lại phiên bản hiện tại
+      </button>
+    }
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (directory === 'users' && detail()?.warehouseAssignments) {
+    <a mat-button [routerLink]="['/administration/users', id, 'warehouses']" i18n>Phân công kho</a>
+  }
+
+  @if (
+    managers ||
+    directory === 'employees' ||
+    directory === 'users' ||
+    (directory === 'roles' && !creating)
+  ) {
+    @if (directory === 'users' && detail()) {
+      <button
+        mat-button
+        type="button"
+        (click)="chooseLookup(lookupMode() === 'roles' ? 'employees' : 'roles')"
+      >
+        @if (lookupMode() === 'roles') {
+          <ng-container i18n>Tìm nhân viên liên kết</ng-container>
+        } @else {
+          <ng-container i18n>Tìm vai trò để gán</ng-container>
+        }
+      </button>
+    }
+    <form (submit)="$event.preventDefault(); search()" class="actions">
+      <mat-form-field appearance="outline">
+        <mat-label i18n>Tìm trong danh sách lựa chọn</mat-label>
+        <input matInput [formControl]="lookupSearch" maxlength="100" />
+      </mat-form-field>
+      <button mat-button type="submit" i18n>Tìm</button>
+    </form>
+    @if (lookupError()) {
+      <p role="alert">{{ lookupError() }}</p>
+    }
+  }
+
+  @if (!managers && !loading() && (detail() || creating)) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <mat-form-field appearance="outline">
+        <mat-label i18n>Tên</mat-label>
+        <input
+          matInput
+          formControlName="name"
+          required
+          [maxlength]="directory === 'users' || directory === 'roles' ? 256 : 200"
+        />
+      </mat-form-field>
+      @if (directory === 'departments' || directory === 'employees') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mã</mat-label>
+          <input matInput formControlName="code" required maxlength="50" />
+        </mat-form-field>
+      }
+      @if (directory === 'users' || directory === 'employees') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Email</mat-label>
+          <input matInput formControlName="email" required type="email" maxlength="256" />
+        </mat-form-field>
+      }
+      @if (directory === 'users' && creating) {
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Mật khẩu tạm thời</mat-label>
+          <input
+            matInput
+            formControlName="initialPassword"
+            required
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="128"
+          />
+        </mat-form-field>
+      }
+      @if (directory === 'employees') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Phòng ban</mat-label>
+          <mat-select formControlName="departmentId" required>
+            @if (
+              form.controls.departmentId.value && !optionsInclude(form.controls.departmentId.value)
+            ) {
+              <mat-option [value]="form.controls.departmentId.value">{{
+                selectedLabel(form.controls.departmentId.value)
+              }}</mat-option>
+            }
+            @for (option of options(); track option.id) {
+              <mat-option [value]="option.id" [disabled]="option.isActive === false">{{
+                option.name
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (directory === 'users' && lookupMode() === 'employees') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n>Nhân viên liên kết</mat-label>
+          <mat-select formControlName="employeeId">
+            <mat-option value="" i18n>Không liên kết</mat-option>
+            @if (
+              form.controls.employeeId.value && !optionsInclude(form.controls.employeeId.value)
+            ) {
+              <mat-option [value]="form.controls.employeeId.value">{{
+                selectedLabel(form.controls.employeeId.value)
+              }}</mat-option>
+            }
+            @for (option of options(); track option.id) {
+              <mat-option [value]="option.id" [disabled]="option.isActive === false">{{
+                option.name
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n>
+          Lưu thông tin
+        </button>
+        @if (detail()?.isActive) {
+          <button mat-button type="button" [disabled]="busy()" (click)="deactivate()" i18n>
+            Ngừng hoạt động
+          </button>
+        }
+      </div>
+    </form>
+  }
+
+  @if ((managers && managerVersion()) || (!managers && detail() && directory === 'users')) {
+    <fieldset [disabled]="busy()">
+      <legend>
+        @if (managers) {
+          <ng-container i18n>Nhân viên đủ điều kiện</ng-container>
+        } @else {
+          <ng-container i18n>Vai trò của người dùng</ng-container>
+        }
+      </legend>
+      @if (managers || lookupMode() === 'roles') {
+        @for (item of options(); track item.id) {
+          <mat-checkbox
+            [checked]="selections().includes(item.id)"
+            (change)="toggle(item.id, $event.checked)"
+          >
+            {{ item.name }} {{ item.code }}
+          </mat-checkbox>
+        }
+      }
+      @if (selections().length) {
+        <ul>
+          @for (value of selections(); track value) {
+            <li>
+              {{ selectedLabel(value) }}
+              <button mat-button type="button" (click)="toggle(value, false)" i18n>Gỡ</button>
+            </li>
+          }
+        </ul>
+      }
+      @if (managers) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="saveManagers()" i18n>
+          Lưu phân công
+        </button>
+      } @else {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="saveRoles()" i18n>
+          Lưu vai trò
+        </button>
+      }
+    </fieldset>
+  }
+
+  @if (!managers && detail() && directory === 'roles') {
+    <fieldset [disabled]="busy()">
+      <legend i18n>Quyền và phạm vi</legend>
+      @for (item of options(); track item.id) {
+        <div class="options">
+          <strong [title]="item.details ?? ''">{{ item.name }}</strong>
+          @for (scope of scopes; track scope) {
+            <mat-checkbox
+              [aria-label]="item.name + ' ' + scopeLabel(scope)"
+              [checked]="hasGrant(item.name, scope)"
+              (change)="toggleGrant(item.name, scope, $event.checked)"
+              >{{ scopeLabel(scope) }}</mat-checkbox
+            >
+          }
+        </div>
+      }
+      @if (grants().length) {
+        <ul>
+          @for (grant of grants(); track grant.permission + grant.scope) {
+            <li>
+              {{ grant.permission }} · {{ scopeLabel(grant.scope) }}
+              <button
+                mat-button
+                type="button"
+                (click)="toggleGrant(grant.permission, grant.scope, false)"
+                i18n
+              >
+                Gỡ
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <button mat-flat-button type="button" [disabled]="busy()" (click)="savePermissions()" i18n>
+        Lưu quyền
+      </button>
+    </fieldset>
+  }
+</section>
+
+<ng-template #deactivateConfirmation>
+  <h2 mat-dialog-title id="admin-deactivate-title" i18n>Xác nhận ngừng hoạt động</h2>
+  <mat-dialog-content>{{ detail()?.name }}</mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button [mat-dialog-close]="false" i18n>Hủy</button>
+    <button mat-flat-button [mat-dialog-close]="true" i18n>Xác nhận</button>
+  </mat-dialog-actions>
+</ng-template>

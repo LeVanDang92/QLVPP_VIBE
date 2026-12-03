@@ -1,0 +1,126 @@
+<section aria-labelledby="prices-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="prices-title" i18n>Lịch sử giá nhà cung cấp</h1>
+      <p i18n>Tra giá theo nhà cung cấp, vật phẩm và ngày hiệu lực.</p>
+    </div>
+    @if (canCreate()) {
+      <button mat-flat-button type="button" [disabled]="open()" (click)="create()" i18n>
+        Tạo kỳ giá
+      </button>
+    }
+  </header>
+  @if (status()) {
+    <p role="status">{{ status() }}</p>
+  }
+  @if (accessError()) {
+    <p role="alert">{{ accessError() }}</p>
+  }
+  @if (canRead()) {
+    <div class="directory-filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+        <mat-label i18n>Ngày áp dụng</mat-label>
+        <input matInput type="date" #asOf (change)="grid.filter({ asOf: asOf.value })" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n>Tiền tệ</mat-label>
+        <select matNativeControl #currency (change)="grid.filter({ currency: currency.value })">
+          <option value="" i18n>Tất cả</option>
+          <option value="VND">VND</option>
+        </select>
+      </mat-form-field>
+      <button
+        mat-button
+        type="button"
+        (click)="asOf.value = ''; grid.filter({ asOf: undefined })"
+        i18n
+      >
+        Xem toàn bộ lịch sử
+      </button>
+    </div>
+    <div class="directory-filters lookups">
+      @if (canLookupSupplier()) {
+        <app-purchasing-picker
+          kind="supplier"
+          [label]="supplierLabel"
+          [selected]="supplier()"
+          (selectedChange)="pick('supplier', $event)"
+        />
+      }
+      @if (canLookupProduct()) {
+        <app-purchasing-picker
+          kind="product"
+          [label]="productLabel"
+          [selected]="product()"
+          (selectedChange)="pick('product', $event)"
+        />
+      }
+    </div>
+    @if (grid.loading()) {
+      <p role="status" i18n>Đang tải lịch sử giá…</p>
+    } @else if (grid.error()) {
+      <p role="alert">{{ grid.error() }}</p>
+      <button mat-button type="button" (click)="grid.refresh()" i18n>Tải lại lịch sử giá</button>
+    } @else if (grid.page(); as page) {
+      @if (!page.items.length) {
+        <p role="status" i18n>Không có kỳ giá phù hợp.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" i18n>Nhà cung cấp</th>
+                <th scope="col" i18n>Vật phẩm</th>
+                <th scope="col" i18n>Đơn giá</th>
+                <th scope="col" i18n>Tiền tệ</th>
+                <th scope="col" i18n>Từ ngày</th>
+                <th scope="col" i18n>Đến trước ngày</th>
+                <th scope="col" i18n>Hiện trạng</th>
+                @if (canReadSource()) {
+                  <th scope="col" i18n>Mã dòng báo giá</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of page.items; track row.id) {
+                <tr>
+                  <td>{{ canLookupSupplier() ? row.supplierLabel : row.supplierId }}</td>
+                  <td>{{ canLookupProduct() ? row.productLabel : row.productId }}</td>
+                  <td class="amount">{{ decimal(row.unitPrice) }}</td>
+                  <td>{{ row.currency }}</td>
+                  <td>{{ date(row.effectiveFrom) }}</td>
+                  <td>{{ date(row.effectiveTo) }}</td>
+                  <td>
+                    <span class="chip" [attr.data-state]="state(row)">{{
+                      labels[state(row)]
+                    }}</span>
+                  </td>
+                  @if (canReadSource()) {
+                    <td>{{ row.quotationItemId || '—' }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <footer class="pagination">
+        <span i18n>Trang {{ page.page }} · {{ page.totalCount }} kỳ giá</span>
+        <button mat-button type="button" [disabled]="page.page <= 1" (click)="grid.move(-1)" i18n>
+          Trang trước
+        </button>
+        <button
+          mat-button
+          type="button"
+          [disabled]="page.page * page.pageSize >= page.totalCount"
+          (click)="grid.move(1)"
+          i18n
+        >
+          Trang sau
+        </button>
+      </footer>
+    }
+  } @else {
+    <p role="status" i18n>Bạn không có quyền xem lịch sử và đơn giá hiện hành.</p>
+  }
+</section>
