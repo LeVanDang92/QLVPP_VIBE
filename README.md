@@ -157,6 +157,7 @@ Playwright runs the Vietnamese interface with mocked API routes at `http://local
 | [AGENTS.md](AGENTS.md) | Repository workflow |
 | [PRD](docs/PRD.md) | Scope, workflows and business rules |
 | [Architecture](docs/ARCHITECTURE.md) | Stack and dependency boundaries |
+| [Source code architecture](docs/SOURCE-ARCHITECTURE.md) | Current implementation, technology stack and inventory walkthrough ([Tiếng Việt](docs/VI/docs/SOURCE-ARCHITECTURE.md)) |
 | [Project rules](docs/PROJECT-RULES.md) | Coding, testing and quality gates |
 | [Data schema](docs/DATA-SCHEMA.md) | Logical database model |
 | [API contracts](docs/API-CONTRACTS.md) | HTTP semantics |

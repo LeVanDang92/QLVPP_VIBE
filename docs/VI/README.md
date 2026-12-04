@@ -136,6 +136,7 @@ Playwright dùng API mô phỏng tại `http://localhost:4201` và cấu hình p
 - [AGENTS.md](AGENTS.md)
 - [Yêu cầu sản phẩm](docs/PRD.md)
 - [Kiến trúc](docs/ARCHITECTURE.md)
+- [Kiến trúc mã nguồn và công nghệ](docs/SOURCE-ARCHITECTURE.md)
 - [Quy tắc dự án](docs/PROJECT-RULES.md)
 - [Mô hình dữ liệu](docs/DATA-SCHEMA.md)
 - [Hợp đồng API](docs/API-CONTRACTS.md)
